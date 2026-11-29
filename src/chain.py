@@ -1,13 +1,14 @@
 """Retriever, prompt, and streaming RAG chain."""
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.runnables import RunnablePassthrough
 
+from src import perf
 from src.config import (
     COLLECTION_NAME,
     EMBED_MODEL,
@@ -16,6 +17,9 @@ from src.config import (
     get_embeddings,
     get_llm,
 )
+
+if TYPE_CHECKING:
+    from langchain_chroma import Chroma
 
 SYSTEM_PROMPT = """You are a question-answering assistant.
 Answer the question using ONLY the context below. Do not use outside knowledge.
@@ -36,7 +40,7 @@ def _format_docs(docs: list[Document]) -> str:
     return "\n\n".join(parts)
 
 
-def ensure_embed_model(store: Chroma) -> None:
+def ensure_embed_model(store: "Chroma") -> None:
     """Fail if the persisted vectors were built with another embedding model."""
     stored = (store._collection.metadata or {}).get("embed_model")
     if stored != EMBED_MODEL:
@@ -45,14 +49,18 @@ def ensure_embed_model(store: Chroma) -> None:
         )
 
 
-def get_vectorstore(check_embedding: bool = True) -> Chroma:
+def get_vectorstore(check_embedding: bool = True) -> "Chroma":
     """Create the persisted Chroma store."""
-    store = Chroma(
-        collection_name=COLLECTION_NAME,
-        persist_directory=str(PERSIST_DIR),
-        embedding_function=get_embeddings(),
-        collection_metadata={"embed_model": EMBED_MODEL},
-    )
+    with perf.span("chroma_import"):
+        from langchain_chroma import Chroma
+
+    with perf.span("chroma_open", COLLECTION_NAME):
+        store = Chroma(
+            collection_name=COLLECTION_NAME,
+            persist_directory=str(PERSIST_DIR),
+            embedding_function=get_embeddings(),
+            collection_metadata={"embed_model": EMBED_MODEL},
+        )
     if check_embedding:
         ensure_embed_model(store)
     return store

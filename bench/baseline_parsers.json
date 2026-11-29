@@ -1,0 +1,110 @@
+{
+  "timestamp_utc": "20261128T154406Z",
+  "suites": {
+    "cost": {
+      "table": {
+        "headers": [
+          "metric",
+          "value",
+          "extra",
+          "note"
+        ],
+        "rows": [
+          [
+            "scenario",
+            "docs=100",
+            "",
+            "set prices in .env for a money estimate"
+          ],
+          [
+            "llama_pages_all",
+            "1180.0",
+            "",
+            "everything via LlamaParse"
+          ],
+          [
+            "llama_pages_auto",
+            "480.0",
+            "",
+            "PARSER_MODE=auto with key"
+          ],
+          [
+            "llama_pages_markitdown",
+            "0",
+            "",
+            "markitdown only"
+          ],
+          [
+            "pages_saved",
+            "700.0",
+            "59.3%",
+            "auto vs all"
+          ],
+          [
+            "local_cpu_s",
+            "2370.1",
+            "",
+            "median per-page CPU + embeddings"
+          ],
+          [
+            "peak_rss_mb",
+            "729.3",
+            "64.4% headroom",
+            "limit=2048"
+          ],
+          [
+            "chat_tokens_per_question",
+            "341882/11054",
+            "",
+            "stored chars/tokens; chars/4 token estimate"
+          ],
+          [
+            "monthly_tokens",
+            "2051292000/66324000",
+            "qpd=200",
+            "daily_limit=1000"
+          ],
+          [
+            "image_mb",
+            "n/a",
+            "",
+            "docker available; image not built"
+          ],
+          [
+            "installed_mb",
+            "5295.7",
+            "78.5",
+            "markitdown extras delta"
+          ],
+          [
+            "assumption",
+            "pptx/xlsx page counts are estimates",
+            "",
+            "LlamaParse may count differently"
+          ]
+        ]
+      },
+      "scenario": {
+        "docs": 100,
+        "types": {
+          "pdf": {
+            "share": 0.4,
+            "avg_pages": 12
+          },
+          "docx": {
+            "share": 0.3,
+            "avg_pages": 8
+          },
+          "pptx": {
+            "share": 0.2,
+            "avg_pages": 20
+          },
+          "xlsx": {
+            "share": 0.1,
+            "avg_pages": 6
+          }
+        }
+      }
+    }
+  }
+}

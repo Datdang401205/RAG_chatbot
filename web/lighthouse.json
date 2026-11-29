@@ -1,0 +1,32 @@
+{
+  "/login": {
+    "categories": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 96,
+      "seo": 100
+    },
+    "metrics": {
+      "first-contentful-paint": "0.8 s",
+      "largest-contentful-paint": "0.8 s",
+      "total-blocking-time": "50 ms",
+      "cumulative-layout-shift": "0.001"
+    },
+    "failures": []
+  },
+  "/": {
+    "categories": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 96,
+      "seo": 100
+    },
+    "metrics": {
+      "first-contentful-paint": "0.6 s",
+      "largest-contentful-paint": "0.9 s",
+      "total-blocking-time": "30 ms",
+      "cumulative-layout-shift": "0.038"
+    },
+    "failures": []
+  }
+}

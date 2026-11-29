@@ -1,213 +1,194 @@
 """Streamlit UI for the RAG chatbot."""
 
-import time
-from pathlib import Path
-
 import streamlit as st
-from langchain_core.messages import AIMessage, HumanMessage
 
-from src import chain, ingest
-from src.config import COHERE_MODEL, HISTORY_TURNS, require_api_key
+from src import db, perf
+from src.config import COHERE_MODEL, EMBED_MODEL, require_api_key
+from ui import chat, common, documents, evaluate
 
-st.set_page_config(page_title="RAG Chatbot", layout="wide")
+perf.start_run("script")
 
-QUESTIONS = [
-    "Who is the CISO?",
-    "How many days of annual leave do employees get?",
-    "Which plan has the Pilot AI assistant, and what is its price with annual billing?",
-    "What is the API rate limit for Enterprise?",
-    "How fast must we respond to a SEV-1 incident?",
-    "Who is the CTO of Zentora Labs?",
-    "Is Zentora Labs headquartered in Lisbon?",
-    "What is the free trial length for Enterprise?",
-]
+st.set_page_config(
+    page_title="RAG Chatbot",
+    page_icon="📚",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+st.markdown(
+    """
+<style>
+.cite-chip {
+  display: inline-block;
+  padding: 0.12rem 0.5rem;
+  margin: 0 0.35rem 0.35rem 0;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  color: inherit;
+}
+.no-context {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+DEFAULTS = {
+    "messages": [],
+    "feedback": {},
+    "llm_calls": 0,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "pending": None,
+    "regenerate": False,
+    "eval_results": [],
+    "run_eval": False,
+}
+for key, value in DEFAULTS.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+with perf.span("warmup"):
+    common.warm_embeddings()
 
 try:
     require_api_key()
+    key_ok, key_err = True, ""
 except Exception as exc:
-    st.error(f"{exc} Fix: copy .env.example to .env and set COHERE_API_KEY.")
-    st.stop()
+    key_ok, key_err = False, str(exc)
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-if "pending" not in st.session_state:
-    st.session_state.pending = None
-
-
-@st.cache_resource(show_spinner=False)
-def get_resources(k: int):
-    store = chain.get_vectorstore()
-    has_docs = bool(store.get(limit=1).get("ids"))
-    return store, chain.build_answer_chain(), has_docs
-
-
-def _status_code(exc: Exception) -> int | None:
-    return getattr(exc, "status_code", None) or getattr(
-        getattr(exc, "response", None), "status_code", None
-    )
+with perf.span("store_setup"):
+    with perf.span("store_open"):
+        store, store_error = common.safe_store()
+    if store is not None:
+        try:
+            common.reconcile_once(store)
+        except Exception as exc:
+            store_error = common.friendly_error(exc)
+    try:
+        with perf.span("db_stats"):
+            counts = db.stats()
+    except Exception as exc:
+        counts = {"documents": 0, "ready": 0, "chunks": 0, "active": 0}
+        store_error = store_error or f"Document database unavailable: {exc}"
 
 
-def _is_429(exc: Exception) -> bool:
-    text = str(exc).lower()
-    return (
-        _status_code(exc) == 429
-        or "429" in text
-        or "rate limit" in text
-        or "too many requests" in text
-    )
-
-
-def render_meta(sources, latency, usage):
-    if sources:
-        with st.expander(f"Sources ({len(sources)} chunks)"):
-            for src in sources:
-                st.markdown(f"**{src['name']}** — score: {src['score']:.4f}")
-                st.caption(src["text"][:300])
-    if usage.get("input_tokens") is None and usage.get("output_tokens") is None:
-        st.caption(f"Latency: {latency:.2f}s")
-    else:
-        st.caption(
-            f"Latency: {latency:.2f}s | Tokens: "
-            f"{usage.get('input_tokens', 0)} prompt / "
-            f"{usage.get('output_tokens', 0)} completion"
-        )
+def _chat_markdown() -> str:
+    lines = ["# RAG Chatbot transcript", ""]
+    for message in st.session_state.messages:
+        role = "User" if message["role"] == "user" else "Assistant"
+        lines.append(f"## {role}")
+        lines.append(message["content"])
+        sources = message.get("sources") or []
+        if sources:
+            lines.append("")
+            lines.append("Sources:")
+            for index, source in enumerate(sources, 1):
+                page = (
+                    f" p.{source['page']}"
+                    if source.get("page") not in (None, "")
+                    else ""
+                )
+                lines.append(
+                    f"- [{index}] {source['name']}{page} · "
+                    f"score {source['score']:.2f}"
+                )
+        lines.append("")
+    return "\n".join(lines)
 
 
 with st.sidebar:
-    st.header("Controls")
+    st.header("Overview")
     st.caption(f"Model: {COHERE_MODEL}")
+    st.caption(f"Embeddings: {EMBED_MODEL}")
+    st.caption(f"Vectors: {counts['chunks']:,}")
+    st.caption(f"Documents: {counts['documents']}")
 
-    if st.button("Ingest papers/", use_container_width=True):
-        with st.status("Ingesting...", expanded=True) as status:
-            try:
-                summary = ingest.ingest()
-                st.write(
-                    f"Files: {summary['files']} | chunks added: "
-                    f"{summary['chunks']} | skipped: {summary['skipped']} | "
-                    f"parsed: {summary['parsed']} files, cached: {summary['cached']}"
-                )
-                status.update(label="Ingest complete", state="complete")
-                get_resources.clear()
-            except Exception as exc:
-                status.update(label="Ingest failed", state="error")
-                st.error(str(exc))
-
-    if st.button("Reset DB + re-ingest", use_container_width=True):
-        with st.status("Resetting database...", expanded=True) as status:
-            try:
-                chain.get_vectorstore(check_embedding=False).reset_collection()
-                get_resources.clear()
-                summary = ingest.ingest()
-                st.write(
-                    f"Files: {summary['files']} | chunks added: "
-                    f"{summary['chunks']} | skipped: {summary['skipped']} | "
-                    f"parsed: {summary['parsed']} files, cached: {summary['cached']}"
-                )
-                status.update(label="Reset and re-ingest complete", state="complete")
-                get_resources.clear()
-            except Exception as exc:
-                status.update(label="Reset failed", state="error")
-                st.error(str(exc))
-
+    st.divider()
+    st.subheader("Retrieval")
     k = st.slider("Retriever k", min_value=1, max_value=8, value=4)
-
-    if st.button("Clear chat", use_container_width=True):
-        st.session_state.messages = []
-        st.rerun()
-
-    with st.expander("Quick tests"):
-        for i, question in enumerate(QUESTIONS):
-            if st.button(question, key=f"quick_{i}", use_container_width=True):
-                st.session_state.pending = question
-                st.rerun()
-
-store, answer_chain, has_docs = get_resources(k)
-
-if not has_docs:
-    st.warning(
-        "Vector DB is empty. Add documents to data/ and click 'Ingest papers/'."
+    threshold = st.slider(
+        "Score threshold",
+        min_value=0.0,
+        max_value=1.0,
+        value=0.5,
+        step=0.05,
+        help="Threshold for the 'no relevant context' badge.",
     )
+    show_sources = st.toggle("Show sources", value=True)
 
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
-        if msg["role"] == "assistant":
-            render_meta(
-                msg.get("sources", []),
-                msg.get("latency", 0.0),
-                msg.get("usage", {}),
-            )
+    st.divider()
+    st.subheader("Session usage")
+    limit = common.call_limit()
+    st.caption(f"LLM calls: {st.session_state.llm_calls} / {limit}")
+    st.caption(
+        f"Tokens: {st.session_state.tokens_in:,} in / "
+        f"{st.session_state.tokens_out:,} out"
+    )
+    if st.session_state.llm_calls >= 0.8 * limit:
+        st.warning(f"Approaching the configured LLM call limit ({limit}).")
 
-if st.session_state.pending:
-    prompt = st.session_state.pending
-    st.session_state.pending = None
-else:
-    prompt = st.chat_input("Ask a question...", disabled=not has_docs)
+    st.divider()
+    left, right = st.columns(2)
+    if left.button("Clear chat", **common.BUTTON_STRETCH):
+        st.session_state.messages = []
+        st.session_state.feedback = {}
+        st.session_state.pending = None
+        st.session_state.regenerate = False
+        st.rerun()
+    with right:
+        st.download_button(
+            "Export chat",
+            data=_chat_markdown(),
+            file_name="chat.md",
+            mime="text/markdown",
+            disabled=not st.session_state.messages,
+            **common.DOWNLOAD_STRETCH,
+        )
 
-if prompt:
-    history = [
-        HumanMessage(content=m["content"])
-        if m["role"] == "user"
-        else AIMessage(content=m["content"])
-        for m in st.session_state.messages[-HISTORY_TURNS * 2 :]
+    if perf.enabled():
+        with st.expander("Performance", expanded=False):
+            perf.render()
+
+
+def chat_page() -> None:
+    with perf.span("tab.chat"):
+        chat.render(
+            store,
+            store_error,
+            key_ok,
+            key_err,
+            k,
+            threshold,
+            show_sources,
+            counts,
+        )
+
+
+def documents_page() -> None:
+    with perf.span("tab.documents"):
+        documents.render(store, store_error)
+
+
+def evaluate_page() -> None:
+    with perf.span("tab.evaluate"):
+        evaluate.render(store, store_error, key_ok, key_err, k)
+
+
+page = st.navigation(
+    [
+        st.Page(chat_page, title="Chat"),
+        st.Page(documents_page, title="Documents"),
+        st.Page(evaluate_page, title="Evaluate"),
     ]
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.markdown(prompt)
-
-    with st.chat_message("assistant"):
-        try:
-            with st.spinner("Retrieving..."):
-                results = store.similarity_search_with_score(prompt, k=k)
-            context = chain.format_docs([doc for doc, _ in results])
-            sources = [
-                {
-                    "name": Path(doc.metadata.get("source", "unknown")).name,
-                    "text": doc.page_content,
-                    "score": float(score),
-                }
-                for doc, score in results
-            ]
-            usage: dict = {}
-
-            def stream():
-                payload = {
-                    "context": context,
-                    "chat_history": history,
-                    "question": prompt,
-                }
-                for attempt in range(4):
-                    try:
-                        for chunk in answer_chain.stream(payload):
-                            if getattr(chunk, "usage_metadata", None):
-                                usage.update(chunk.usage_metadata)
-                            if chunk.content:
-                                yield chunk.content
-                        return
-                    except Exception as exc:
-                        if not _is_429(exc) or attempt == 3:
-                            raise
-                        time.sleep(2**attempt)
-
-            start = time.perf_counter()
-            answer = st.write_stream(stream())
-            latency = time.perf_counter() - start
-
-            render_meta(sources, latency, usage)
-            st.session_state.messages.append(
-                {
-                    "role": "assistant",
-                    "content": answer,
-                    "sources": sources,
-                    "latency": latency,
-                    "usage": usage,
-                }
-            )
-        except Exception as exc:
-            code = _status_code(exc)
-            if _is_429(exc):
-                st.error("Cohere trial rate/usage limit reached")
-            elif code in (401, 404):
-                st.error("invalid key or model name")
-            else:
-                st.error(f"API error: {exc}")
+)
+page.run()

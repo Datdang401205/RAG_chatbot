@@ -1,0 +1,11 @@
+# Deploy
+Vercel root: `web/`; build: `npm run types && npm run build`; env: `NEXT_PUBLIC_API_URL=https://<render-service>.onrender.com`.
+Render: create from `render.yaml`; set `APP_PASSWORD`, `COHERE_API_KEY`, `LLAMAPARSE_API_KEY`; update `WEB_ORIGIN` to the Vercel domain.
+Copy local `chroma_db/` and `storage/` into `/data` once after the persistent disk is attached.
+API dependency set: `requirements-api.txt` excludes Streamlit test tooling.
+Auth token lives in memory plus `sessionStorage`; closing the tab signs the user out, reducing XSS persistence risk.
+Do not put secrets in `NEXT_PUBLIC_*`; the browser only gets the public API base URL.
+Lighthouse uses `NEXT_PUBLIC_MOCK_AUTH=1` with a loopback mock API and never touches real chat providers.
+Manual smoke uses the real backend and no mocks; stop and report on `401`, `404`, or `429`.
+Extra libs: `typescript`/`@types/*` for typecheck, `@tailwindcss/postcss` for Tailwind v4, `eslint-config-next` for Next lint, `httpx` for FastAPI TestClient; `chrome-launcher`, `playwright-core`, `pixelmatch`, `pngjs`, `lighthouse` for evidence scripts.
+Commands: `python -m pytest -q tests/test_api.py`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run contrast`, `npm run lighthouse`.

@@ -1,0 +1,22 @@
+{
+  "status": "ok",
+  "first_health": {
+    "latency_ms": 517.7,
+    "ok": true,
+    "ready": false,
+    "since_start_ms": 2140.1
+  },
+  "server_start_to_ready_ms": 13488.3,
+  "server_start_to_login_ms": 13500.7,
+  "server_start_to_first_token_ms": 14378.4,
+  "server_start_to_done_ms": 20765.2,
+  "chat_ttft_ms": 870.6,
+  "chat_total_ms": 7257.4,
+  "token_events": 515,
+  "source_events": 1,
+  "calls_today_before": 0,
+  "calls_today_after": 1,
+  "cohere_chat_calls": 1,
+  "llamaparse_calls": 0,
+  "provider_status_seen": []
+}

@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: rag-chatbot-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: rag-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: APP_PASSWORD
+        sync: false
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: WEB_ORIGIN
+        value: https://rag-chatbot.vercel.app
+      - key: COHERE_API_KEY
+        sync: false
+      - key: LLAMAPARSE_API_KEY
+        sync: false
+      - key: STORAGE_DIR
+        value: /data/storage
+      - key: DB_PATH
+        value: /data/storage/app.db
+      - key: UPLOAD_DIR
+        value: /data/uploads
+      - key: PERSIST_DIR
+        value: /data/chroma_db
+      - key: MAX_UPLOAD_MB
+        value: "50"
+      - key: SESSION_CALL_LIMIT
+        value: "6"
+      - key: DAILY_CALL_LIMIT
+        value: "30"

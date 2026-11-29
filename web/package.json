@@ -1,0 +1,44 @@
+{
+  "name": "rag-chatbot-web",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "types": "node scripts/generate-types.mjs",
+    "bundle:size": "node scripts/bundle-size.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "contrast": "node scripts/contrast.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "lucide-react": "1.82.0"
+  },
+  "browserslist": [
+    "Chrome >= 120",
+    "Edge >= 120",
+    "Firefox >= 121",
+    "Safari >= 17"
+  ],
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "chrome-launcher": "1.2.3",
+    "eslint": "10.15.0",
+    "eslint-config-next": "16.4.6",
+    "lighthouse": "13.6.0",
+    "playwright-core": "1.65.1",
+    "postcss": "8.5.34",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

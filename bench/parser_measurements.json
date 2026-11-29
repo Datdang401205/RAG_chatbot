@@ -1,0 +1,182 @@
+{
+  "convert": {
+    "sample_report.pdf": {
+      "ext": ".pdf",
+      "pages": 1,
+      "chars": 389,
+      "wall_s": 0.09821629998623393,
+      "cpu_s": 0.6875,
+      "rss_delta_mb": 0.1328125,
+      "table_rows": 5
+    },
+    "vantara_annual_report_2025.pdf": {
+      "ext": ".pdf",
+      "pages": 1,
+      "chars": 3537,
+      "wall_s": 0.3599582999886479,
+      "cpu_s": 2.515625,
+      "rss_delta_mb": 0.1484375,
+      "table_rows": 29
+    },
+    "fixture_pdf_10.pdf": {
+      "ext": ".pdf",
+      "pages": 1,
+      "chars": 721,
+      "wall_s": 0.24032609999994747,
+      "cpu_s": 1.609375,
+      "rss_delta_mb": 0.0703125,
+      "table_rows": 30
+    },
+    "fixture_pdf_50.pdf": {
+      "ext": ".pdf",
+      "pages": 1,
+      "chars": 3681,
+      "wall_s": 0.9030390999978408,
+      "cpu_s": 5.3125,
+      "rss_delta_mb": 0.2890625,
+      "table_rows": 150
+    },
+    "fixture_pdf_200.pdf": {
+      "ext": ".pdf",
+      "pages": 1,
+      "chars": 14983,
+      "wall_s": 2.489999599987641,
+      "cpu_s": 7.28125,
+      "rss_delta_mb": 1.33203125,
+      "table_rows": 600
+    },
+    "fixture_docx_100.docx": {
+      "ext": ".docx",
+      "pages": 1,
+      "chars": 46090,
+      "wall_s": 1.5340742000262253,
+      "cpu_s": 6.78125,
+      "rss_delta_mb": 7.484375,
+      "table_rows": 400
+    },
+    "fixture_pptx_60.pptx": {
+      "ext": ".pptx",
+      "pages": 60,
+      "chars": 3401,
+      "wall_s": 1.0968492999963928,
+      "cpu_s": 6.046875,
+      "rss_delta_mb": 0.88671875,
+      "table_rows": 0
+    },
+    "fixture_xlsx_50k.xlsx": {
+      "ext": ".xlsx",
+      "pages": 5,
+      "chars": 1089124,
+      "wall_s": 30.861873200017726,
+      "cpu_s": 34.125,
+      "rss_delta_mb": 25.8203125,
+      "table_rows": 50010
+    },
+    "fixture_xlsx_small.xlsx": {
+      "ext": ".xlsx",
+      "pages": 1,
+      "chars": 1825,
+      "wall_s": 0.17561360000399873,
+      "cpu_s": 1.171875,
+      "rss_delta_mb": 0.08203125,
+      "table_rows": 102
+    },
+    "fixture.html": {
+      "ext": ".html",
+      "pages": 1,
+      "chars": 39,
+      "wall_s": 0.05054480000399053,
+      "cpu_s": 0.28125,
+      "rss_delta_mb": 0.06640625,
+      "table_rows": 3
+    },
+    "fixture.csv": {
+      "ext": ".csv",
+      "pages": 1,
+      "chars": 69,
+      "wall_s": 0.04966140000033192,
+      "cpu_s": 0.34375,
+      "rss_delta_mb": 0.05859375,
+      "table_rows": 4
+    }
+  },
+  "scale": {
+    "pdf_10": {
+      "ext": ".pdf",
+      "pages": 10,
+      "chars": 721,
+      "wall_s": 0.23821529999258928,
+      "cpu_s": 1.625,
+      "rss_delta_mb": 0.0625,
+      "chunks": 1,
+      "embed_s": 0.19455469999229535,
+      "ingest_s": 0.3450001000019256
+    },
+    "pdf_50": {
+      "ext": ".pdf",
+      "pages": 50,
+      "chars": 3681,
+      "wall_s": 0.8909219000197481,
+      "cpu_s": 5.71875,
+      "rss_delta_mb": 0.2890625,
+      "chunks": 6,
+      "embed_s": 0.7083704999822658,
+      "ingest_s": 0.8375226000207476
+    },
+    "pdf_200": {
+      "ext": ".pdf",
+      "pages": 200,
+      "chars": 14983,
+      "wall_s": 2.311929699993925,
+      "cpu_s": 7.5,
+      "rss_delta_mb": 0.3125,
+      "chunks": 22,
+      "embed_s": 2.1954631000116933,
+      "ingest_s": 2.238673599989852
+    },
+    "docx_100": {
+      "ext": ".docx",
+      "pages": 100,
+      "chars": 46090,
+      "wall_s": 1.2981121999910101,
+      "cpu_s": 6.34375,
+      "rss_delta_mb": 22.6953125,
+      "chunks": 100,
+      "embed_s": 3.085344700026326,
+      "ingest_s": 3.2497510999965016
+    },
+    "pptx_60": {
+      "ext": ".pptx",
+      "pages": 60,
+      "chars": 3401,
+      "wall_s": 1.1221531999763101,
+      "cpu_s": 5.4375,
+      "rss_delta_mb": 0.1015625,
+      "chunks": 61,
+      "embed_s": 0.5055593999859411,
+      "ingest_s": 0.8400997999997344
+    },
+    "xlsx_50k": {
+      "ext": ".xlsx",
+      "pages": 5,
+      "chars": 1089124,
+      "wall_s": 30.21924889998627,
+      "cpu_s": 32.96875,
+      "rss_delta_mb": 82.765625,
+      "chunks": 1550,
+      "embed_s": 186.97197620000225,
+      "ingest_s": 192.7019526999793
+    },
+    "xlsx_small": {
+      "ext": ".xlsx",
+      "pages": 1,
+      "chars": 1825,
+      "wall_s": 0.17640979998395778,
+      "cpu_s": 1.25,
+      "rss_delta_mb": 0.05859375,
+      "chunks": 3,
+      "embed_s": 0.9233875999925658,
+      "ingest_s": 0.44455429998924956
+    }
+  }
+}

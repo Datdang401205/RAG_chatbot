@@ -1,0 +1,99 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff, MessageSquareText } from "lucide-react";
+import { api, ApiError } from "@/lib/api";
+import { setToken } from "@/lib/auth";
+import { setLocale, translate, useLocale } from "@/lib/i18n";
+import { ErrorToast } from "@/components/ErrorToast";
+import { ThemeToggle } from "@/components/ThemeToggle";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const locale = useLocale();
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!password || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.login({ password });
+      setToken(result.token);
+      router.replace("/");
+    } catch (caught) {
+      setError(caught instanceof ApiError && caught.status === 401 ? translate(locale, "invalidPassword") : translate(locale, "streamFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="grid min-h-screen place-items-center bg-slate-950 px-4">
+      <div className="relative w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900/60 p-7 shadow-2xl">
+        <div className="absolute right-4 top-4">
+          <ThemeToggle compact />
+        </div>
+        <div className="mb-7 flex items-center gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-500/15 text-cyan-300">
+            <MessageSquareText size={20} />
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold">{translate(locale, "loginTitle")}</h1>
+            <p className="text-xs text-slate-500">{translate(locale, "appName")}</p>
+          </div>
+        </div>
+
+        <p className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+          {translate(locale, "dataProcessingNotice")}
+        </p>
+
+        <form onSubmit={(event) => void submit(event)} className="space-y-4">
+          <label className="block">
+            <span className="mb-2 block text-xs text-slate-400">{translate(locale, "password")}</span>
+            <span className="flex items-center rounded-xl border border-slate-800 bg-slate-950 px-3">
+              <input
+                type={visible ? "text" : "password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                className="flex-1 bg-transparent py-3 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setVisible(!visible)}
+                className="p-1 text-slate-500 hover:text-slate-200"
+                aria-label={visible ? translate(locale, "hidePassword") : translate(locale, "showPassword")}
+              >
+                {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={!password || busy}
+            className="w-full rounded-xl bg-cyan-500 py-3 text-sm font-semibold text-[var(--accent-fg)] transition hover:bg-cyan-400 disabled:opacity-40"
+          >
+            {busy ? translate(locale, "signingIn") : translate(locale, "signIn")}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          onClick={() => setLocale(locale === "vi" ? "en" : "vi")}
+          className="mt-5 w-full text-center text-xs text-slate-500 hover:text-slate-300"
+        >
+          {translate(locale, "language")}: {locale.toUpperCase()}
+        </button>
+
+        {error && <ErrorToast message={error} onClose={() => setError(null)} />}
+      </div>
+    </main>
+  );
+}

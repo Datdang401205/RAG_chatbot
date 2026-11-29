@@ -1,0 +1,35 @@
+VANTARA FREIGHT - IT SERVICE CATALOG (rev. 2026-09)
+Owner: IT Director, Sofia Marchetti
+
+=== 1. SERVICE DESK ===
+Opening hours: Monday to Friday, 07:00 - 19:00 CET. Outside these hours only P1 incidents are handled, 24/7, via the emergency hotline +31 20 555 0142.
+P2 tickets raised outside opening hours are picked up at 07:00 on the next business day.
+
+=== 2. TICKET PRIORITIES ===
+Priority | Meaning                          | First response     | Resolution target   | Status updates
+P1       | Business-critical, many users    | 15 minutes         | 4 hours             | every 30 minutes
+P2       | Major impact, workaround exists  | 1 hour             | 8 hours             | every 2 hours
+P3       | Single user, normal impact       | 4 business hours   | 3 business days     | on change
+P4       | Question or minor request        | 1 business day     | 10 business days    | on change
+
+A ticket is upgraded by one priority level if it is not answered within twice its response time.
+
+=== 3. ACCESS TOOLS (do not confuse these) ===
+- GlobalConnect (VPN): remote access for employees using managed laptops. GlobalConnect will be decommissioned on 31 March 2027.
+- Vantara Access (ZTNA): zero-trust network access. It is mandatory for contractors and replaces the VPN for them from 1 January 2027. Employees migrate by 31 March 2027.
+- Vantara Vault: the company password manager. Mandatory for all employees and contractors. Master passwords must have at least 16 characters.
+- Vantara Vision: the business intelligence dashboard (sales, operations). It is not an access or security tool.
+
+=== 4. ACCOUNTS AND PASSWORDS ===
+Passwords can be reset through the self-service portal. After 5 failed login attempts an account is locked for 30 minutes. Locked accounts cannot be unlocked by the Service Desk earlier than that, except for P1 incidents.
+Multi-factor authentication is required for all systems.
+
+=== 5. HARDWARE ===
+Refresh cycles: laptops every 4 years, phones every 3 years, monitors every 6 years. Early replacement requires a damage report.
+Laptop backups run nightly at 02:00 local time and are kept for 35 days.
+
+=== 6. SOFTWARE REQUESTS ===
+Items from the standard catalog costing under 200 EUR per license per year are approved automatically.
+Between 200 and 1,000 EUR per license per year: approval by the line manager.
+Above 1,000 EUR per license per year: approval by the IT Director.
+Software outside the catalog always needs a security review, regardless of price.

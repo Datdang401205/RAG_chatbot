@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg: #020617;
+  --panel: #0f172a;
+  --panel-2: #111c2e;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #334155;
+  --accent: #22d3ee;
+  --accent-fg: #042f2e;
+  --accent-soft: #083344;
+  --danger: #fb7185;
+  --danger-soft: #4c0519;
+  --success: #34d399;
+  --success-soft: #022c22;
+  --warning: #fbbf24;
+  --warning-soft: #422006;
+  --info: #a78bfa;
+  --info-soft: #2e1065;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --panel: #ffffff;
+  --panel-2: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --accent: #0e7490;
+  --accent-fg: #ffffff;
+  --accent-soft: #cffafe;
+  --danger: #be123c;
+  --danger-soft: #ffe4e6;
+  --success: #047857;
+  --success-soft: #d1fae5;
+  --warning: #854d0e;
+  --warning-soft: #fef3c7;
+  --info: #6d28d9;
+  --info-soft: #ede9fe;
+}
+
+@theme inline {
+  --color-slate-950: var(--bg);
+  --color-slate-900: var(--panel);
+  --color-slate-800: var(--border);
+  --color-slate-700: var(--border);
+  --color-slate-600: var(--muted);
+  --color-slate-500: var(--muted);
+  --color-slate-400: var(--muted);
+  --color-slate-300: var(--text);
+  --color-slate-200: var(--text);
+  --color-slate-100: var(--text);
+  --color-cyan-500: var(--accent);
+  --color-cyan-400: var(--accent);
+  --color-cyan-300: var(--accent);
+  --color-cyan-200: var(--accent);
+  --color-rose-500: var(--danger);
+  --color-rose-400: var(--danger);
+  --color-rose-300: var(--danger);
+  --color-rose-200: var(--danger);
+  --color-rose-100: var(--text);
+  --color-rose-950: var(--danger-soft);
+  --color-emerald-500: var(--success);
+  --color-emerald-300: var(--success);
+  --color-amber-500: var(--warning);
+  --color-amber-300: var(--warning);
+  --color-violet-500: var(--info);
+  --color-violet-300: var(--info);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+input,
+textarea {
+  caret-color: var(--accent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}

@@ -1,0 +1,40 @@
+{
+  "sweep": {
+    "chunk_size": [400, 800, 1200],
+    "chunk_overlap": [50, 100, 200],
+    "embedding_model": ["BAAI/bge-small-en-v1.5", "BAAI/bge-base-en-v1.5"],
+    "k": [3, 4, 6]
+  },
+  "thresholds": {
+    "retrieval_p95_ms_k4_max": 150,
+    "hit_at_4_hard_min": 0.85,
+    "e2e_total_p95_s_max": 8.0,
+    "latency_regression_pct_max": 10.0,
+    "hit_at_4_regression_max": 0.03
+  },
+  "parser_thresholds": {
+    "convert_50p_warm_s_max": 30.0,
+    "ingest_peak_rss_pct_limit_max": 85.0,
+    "retrieval_p95_during_ingest_ratio_max": 3.0,
+    "rss_drift_pct_max": 10.0
+  },
+  "compare": {
+    "proposed": true,
+    "table_fidelity_ratio_min": 0.9,
+    "max_cohere_calls": 12,
+    "max_llamaparse_pages": 10
+  },
+  "cost": {
+    "questions_per_day": 200,
+    "memory_limit_mb": 2048,
+    "scenario": {
+      "docs": 100,
+      "types": {
+        "pdf": {"share": 0.4, "avg_pages": 12},
+        "docx": {"share": 0.3, "avg_pages": 8},
+        "pptx": {"share": 0.2, "avg_pages": 20},
+        "xlsx": {"share": 0.1, "avg_pages": 6}
+      }
+    }
+  }
+}
