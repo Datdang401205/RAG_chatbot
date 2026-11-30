@@ -69,7 +69,7 @@ docker build -f Dockerfile.cohere -t rag-chatbot-cohere:latest .
 ### Vercel Hobby
 
 1. Import the repo and set root directory to `web`.
-2. Build command: `npm run types && npm run build`.
+2. Build command: `npm run build`.
 3. Environment variable: `NEXT_PUBLIC_API_URL=https://<render-service>.onrender.com`.
 4. Do not add `COHERE_API_KEY`, `APP_PASSWORD`, or `TOKEN_SECRET` to `NEXT_PUBLIC_*`.
 

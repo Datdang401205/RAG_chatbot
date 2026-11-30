@@ -1,6 +1,6 @@
 # Deploy
 Free-tier demo: see `FREE_DEPLOY.md` and `DEPLOY_LOG.md`; do not create resources before the documented gates.
-Vercel root: `web/`; build: `npm run types && npm run build`; env: `NEXT_PUBLIC_API_URL=https://<render-service>.onrender.com`.
+Vercel root: `web/`; build: `npm run build`; env: `NEXT_PUBLIC_API_URL=https://<render-service>.onrender.com`.
 Render: create from `render.yaml`; set `APP_PASSWORD`, `COHERE_API_KEY`, `LLAMAPARSE_API_KEY`; update `WEB_ORIGIN` to the Vercel domain.
 Copy local `chroma_db/` and `storage/` into `/data` once after the persistent disk is attached.
 API dependency set: `requirements-api.txt` excludes Streamlit test tooling.
