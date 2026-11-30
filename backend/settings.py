@@ -15,6 +15,12 @@ class Settings:
     session_limit: int
     session_window: int
     warmup_timeout: int
+    profile: str = "default"
+    ephemeral: bool = False
+    seed_docs: bool = False
+    uploads_enabled: bool = True
+    max_uploaded_docs: int = 20
+    memory_limit_mb: int = 2048
 
 
 def _int_env(name: str, default: int) -> int:
@@ -47,6 +53,12 @@ def load_settings() -> Settings:
         session_limit=_int_env("SESSION_CALL_LIMIT", 10),
         session_window=_int_env("SESSION_WINDOW_SECONDS", 60),
         warmup_timeout=_int_env("WARMUP_TIMEOUT_SECONDS", 180),
+        profile=config.DEPLOY_PROFILE or "default",
+        ephemeral=config.FREE_PROFILE,
+        seed_docs=config.FREE_PROFILE and bool(config.FREE_SEED_FILES),
+        uploads_enabled=True,
+        max_uploaded_docs=int(config.MAX_UPLOADED_DOCS),
+        memory_limit_mb=int(config.MEMORY_LIMIT_MB),
     )
 
 

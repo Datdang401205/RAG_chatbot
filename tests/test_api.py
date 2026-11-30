@@ -1,5 +1,6 @@
 import json
 import os
+from dataclasses import replace
 from types import SimpleNamespace
 
 os.environ.setdefault("APP_PASSWORD", "test-password")
@@ -116,8 +117,32 @@ def test_health_is_public_and_cheap(client, monkeypatch):
     monkeypatch.setattr(state, "runtime", fail)
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json()["ok"] is True
-    assert "ready" in response.json()
+    data = response.json()
+    assert data["ok"] is True
+    assert "ready" in data
+    assert data["profile"] in {"default", "free"}
+    assert isinstance(data["ephemeral"], bool)
+    assert isinstance(data["seed_docs"], bool)
+    assert isinstance(data["uploads_enabled"], bool)
+
+
+def test_health_reports_free_profile(client, monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "settings",
+        replace(
+            api.settings,
+            profile="free",
+            ephemeral=True,
+            seed_docs=True,
+            uploads_enabled=True,
+        ),
+    )
+    data = client.get("/health").json()
+    assert data["profile"] == "free"
+    assert data["ephemeral"] is True
+    assert data["seed_docs"] is True
+    assert data["uploads_enabled"] is True
 
 
 def test_login_and_auth_on_all_other_routes(client):
@@ -161,7 +186,7 @@ def test_chat_sse_sequence(client):
 
 def test_chat_rate_limit_error_event(client, monkeypatch):
     monkeypatch.setattr(
-        chat_stream.state, "reserve_call", lambda sid: (False, "session_limit")
+        chat_stream.state, "reserve_call", lambda sid, ip=None: (False, "session_limit")
     )
     response = client.post(
         "/chat",

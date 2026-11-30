@@ -100,6 +100,8 @@ def start_warmup() -> None:
 
 
 def ready() -> bool:
+    if _warmup_disabled():
+        return True
     return _warmup_event.is_set() and _warmup_runtime is not None
 
 
@@ -129,29 +131,64 @@ async def runtime_dep() -> Runtime:
 
 _lock = threading.Lock()
 _sessions: dict[str, deque[float]] = defaultdict(deque)
+_ips: dict[str, deque[float]] = defaultdict(deque)
 _day = {"key": "", "count": 0}
+_month = {"key": "", "count": 0}
 
 
 def _today() -> str:
     return datetime.now(timezone.utc).date().isoformat()
 
 
-def reserve_call(sid: str) -> tuple[bool, str | None]:
+def _month_key() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m")
+
+
+def _monthly_limit() -> int:
+    try:
+        return max(1, int(os.getenv("FREE_MONTHLY_CALL_BUDGET", "1000")))
+    except (TypeError, ValueError):
+        return 1000
+
+
+def reserve_call(sid: str, ip: str | None = None) -> tuple[bool, str | None]:
     now = time.monotonic()
     key = _today()
+    month = _month_key()
     with _lock:
         bucket = _sessions[sid]
         while bucket and now - bucket[0] > settings.session_window:
             bucket.popleft()
         if len(bucket) >= settings.session_limit:
             return False, "session_limit"
+        if config.FREE_PROFILE and ip:
+            ip_bucket = _ips[ip]
+            while ip_bucket and now - ip_bucket[0] > settings.session_window:
+                ip_bucket.popleft()
+            if len(ip_bucket) >= settings.session_limit:
+                return False, "session_limit"
         if _day["key"] != key:
             _day.update(key=key, count=0)
         if _day["count"] >= _call_limit():
             return False, "daily_limit"
+        if config.FREE_PROFILE:
+            if _month["key"] != month:
+                _month.update(key=month, count=0)
+            if _month["count"] >= _monthly_limit():
+                return False, "monthly_limit"
         bucket.append(now)
+        if config.FREE_PROFILE and ip:
+            _ips[ip].append(now)
         _day["count"] += 1
+        if config.FREE_PROFILE:
+            _month["count"] += 1
         return True, None
+
+
+def monthly_calls() -> int:
+    month = _month_key()
+    with _lock:
+        return _month["count"] if _month["key"] == month else 0
 
 
 def calls_today() -> int:
@@ -169,4 +206,4 @@ def embed_model() -> str:
 
 
 def call_limit() -> int:
-    return _call_limit()
+    return _monthly_limit() if config.FREE_PROFILE else _call_limit()

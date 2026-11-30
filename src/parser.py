@@ -14,7 +14,13 @@ from src import config
 from src.config import BASE_DIR, LLAMA_CLOUD_API_KEY, PARSE_CACHE_DIR, PARSE_TIER
 from src.markdown import join_pages, markdown_path
 
-CACHE_DIR = BASE_DIR / PARSE_CACHE_DIR
+
+def _cache_dir() -> Path:
+    path = Path(PARSE_CACHE_DIR)
+    return path if path.is_absolute() else BASE_DIR / path
+
+
+CACHE_DIR = _cache_dir()
 BACKENDS = ("markitdown", "llamaparse")
 _SLIDE = re.compile(r"<!--\s*Slide number:\s*(\d+)\s*-->")
 _SHEET = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
@@ -263,6 +269,8 @@ def convert(
     """Convert a validated local file with MarkItDown or cached/Live LlamaParse."""
     if backend not in BACKENDS:
         raise ValueError(f"Unknown backend: {backend}")
+    if config.FREE_PROFILE and backend == "llamaparse":
+        raise ConversionError("LlamaParse is disabled in the free profile")
     _check_local(path, allow_data_dir, require_root=backend == "markitdown")
     cache = _find_cache(path, backend)
     if cache is not None:

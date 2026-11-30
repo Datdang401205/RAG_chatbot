@@ -7,9 +7,8 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import streamlit as st
-
 from src import config, db
+from src.cache import cache_resource
 from src.ingest import PARSE_EXTS, ingest_document
 from src.parser import has_cache
 
@@ -87,7 +86,7 @@ def page_count(path: Path, ext: str) -> int:
     return page_count_bytes(path.read_bytes(), ext)
 
 
-@st.cache_resource(show_spinner=False)
+@cache_resource(show_spinner=False)
 def get_executor() -> ThreadPoolExecutor:
     return ThreadPoolExecutor(max_workers=1, thread_name_prefix="rag-ingest")
 

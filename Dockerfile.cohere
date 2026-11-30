@@ -1,0 +1,35 @@
+FROM python:3.12.7-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PATH=/opt/venv/bin:$PATH \
+    DEPLOY_PROFILE=free \
+    ENVIRONMENT=production \
+    FREE_EMBED_BACKEND=cohere \
+    EMBED_MODEL=cohere/embed-v4.0 \
+    TEMP_DIR=/tmp/rag-free \
+    FREE_SEED_DIR=/opt/rag-free/seed \
+    MEMORY_LIMIT_MB=512 \
+    MAX_UPLOAD_MB=2 \
+    MAX_UPLOADED_DOCS=3 \
+    MAX_PARSE_PAGES=10 \
+    PARSER_MODE=markitdown
+
+RUN apt-get update && apt-get install -y --no-install-recommends libmagic1 && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+COPY requirements-cohere.txt ./
+RUN pip install -r requirements-cohere.txt
+
+COPY app.py ./
+COPY src ./src
+COPY backend ./backend
+COPY demo_docs ./demo_docs
+COPY scripts/start_free.py ./scripts/start_free.py
+COPY bench/cohere-seed40 /opt/rag-free/seed
+
+EXPOSE 8000
+
+CMD ["python", "scripts/start_free.py"]

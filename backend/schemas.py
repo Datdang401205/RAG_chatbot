@@ -52,6 +52,7 @@ class DocumentOut(BaseModel):
     parser: str | None = None
     parser_note: str | None = None
     uploaded_at: str
+    sample: bool = False
 
 
 class ReparseIn(BaseModel):

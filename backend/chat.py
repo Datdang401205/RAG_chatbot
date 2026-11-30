@@ -25,12 +25,14 @@ def _friendly(code: str, exc: Exception | None = None) -> str:
         return "The answer service rejected its key. Please try again later."
     if code == "provider_404":
         return "The answer service is unavailable right now. Please try again later."
-    if code == "provider_429":
-        return "The answer service is busy. Please wait a moment."
+    if code in ("provider_429", "trial_quota"):
+        return "Đã hết lượt dùng thử… / Trial quota reached. Vui lòng thử lại sau / please try again later."
     if code == "session_limit":
         return "Bạn đã gửi quá nhanh. Vui lòng chờ một chút rồi thử lại."
     if code == "daily_limit":
         return "Hôm nay đã đạt giới hạn trả lời. Vui lòng quay lại ngày mai."
+    if code == "monthly_limit":
+        return "Đã hết lượt dùng thử trong tháng / Monthly trial quota reached. Vui lòng thử lại sau / please try again later."
     if code == "warming_up":
         return str(exc) if exc is not None else "Mô hình đang chuẩn bị. Vui lòng thử lại sau."
     if exc is not None and "api key" in str(exc).lower():
@@ -56,7 +58,8 @@ async def stream(
             yield _error("warming_up", exc)
             return
 
-    allowed, blocked = state.reserve_call(sid)
+    client_ip = request.client.host if request.client else None
+    allowed, blocked = state.reserve_call(sid, client_ip)
     if not allowed:
         yield _error(blocked or "rate_limited")
         return

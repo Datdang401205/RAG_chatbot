@@ -18,14 +18,14 @@ export function ErrorToast({
   return (
     <div
       role={success ? "status" : "alert"}
-      className={`fixed bottom-5 left-1/2 z-[60] flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur ${
+      className={`fixed bottom-20 left-1/2 z-[60] flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur md:bottom-5 ${
         success
           ? "border-emerald-500/30 bg-emerald-950/90 text-emerald-100"
           : "border-rose-500/30 bg-rose-950/90 text-rose-100"
       }`}
     >
       {success ? (
-        <CircleCheck size={16} className="shrink-0 text-emerald-300" />
+        <CircleCheck size={16} className="shrink-0 text-emerald-100" />
       ) : (
         <CircleAlert size={16} className="shrink-0 text-rose-300" />
       )}

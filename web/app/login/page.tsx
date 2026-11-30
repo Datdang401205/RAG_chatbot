@@ -27,7 +27,7 @@ export default function LoginPage() {
       setToken(result.token);
       router.replace("/");
     } catch (caught) {
-      setError(caught instanceof ApiError && caught.status === 401 ? translate(locale, "invalidPassword") : translate(locale, "streamFailed"));
+      setError(caught instanceof ApiError && caught.status === 401 ? translate(locale, "invalidPassword") : translate(locale, "requestFailed"));
     } finally {
       setBusy(false);
     }
@@ -49,7 +49,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+        <p className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-300">
           {translate(locale, "dataProcessingNotice")}
         </p>
 
@@ -87,7 +87,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => setLocale(locale === "vi" ? "en" : "vi")}
-          className="mt-5 w-full text-center text-xs text-slate-500 hover:text-slate-300"
+          className="mt-5 flex min-h-11 w-full items-center justify-center rounded-lg px-3 py-2 text-center text-xs text-slate-500 transition hover:bg-slate-800/60 hover:text-slate-300"
         >
           {translate(locale, "language")}: {locale.toUpperCase()}
         </button>

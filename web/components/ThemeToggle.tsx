@@ -16,7 +16,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       aria-label={translate(locale, "theme")}
       className={
         compact
-          ? "rounded-lg border border-slate-700 p-1 text-slate-400"
+          ? "rounded-lg border border-slate-700 p-1 text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-100"
           : "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-100"
       }
     >

@@ -139,7 +139,7 @@ try {
       await chat.click('button:has-text("Gửi")');
       await chat.waitForSelector('button:has-text("vantara_annual_report")', { timeout: 10000 });
       await chat.click('button:has-text("vantara_annual_report")');
-      await chat.waitForSelector("aside.absolute");
+      await chat.waitForSelector('[role="dialog"]');
       await capture(chat, `chat-answer-sources-${theme}-${viewportName}.png`);
       await chat.close();
 

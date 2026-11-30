@@ -1,0 +1,14 @@
+.git
+.venv
+.env
+web/node_modules
+web/.next
+storage
+chroma_db
+backups
+.parse_cache
+__pycache__
+*.pyc
+bench/reports
+bench/cohere-seed
+bench/cohere-model

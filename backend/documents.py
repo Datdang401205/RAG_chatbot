@@ -2,6 +2,7 @@ from fastapi import UploadFile
 from src import config, db, upload
 from src.markdown import download_name, markdown_path, read_markdown, truncate
 
+from backend import limits
 from backend.errors import ApiError
 from backend.schemas import DocumentOut, MarkdownOut
 
@@ -19,6 +20,7 @@ def to_out(row: dict) -> DocumentOut:
         parser=row.get("parser"),
         parser_note=row.get("parser_note"),
         uploaded_at=row["uploaded_at"],
+        sample=bool(row.get("is_seed", 0)),
     )
 
 
@@ -28,7 +30,18 @@ def list_all() -> list[DocumentOut]:
 
 async def create(files: list[UploadFile]) -> list[DocumentOut]:
     created: list[DocumentOut] = []
+    slots = config.MAX_UPLOADED_DOCS
+    if config.FREE_PROFILE:
+        limits.ensure_capacity()
+        slots = max(0, config.MAX_UPLOADED_DOCS - db.count_uploads())
     for file in files:
+        if config.FREE_PROFILE and len(created) >= slots:
+            raise ApiError(
+                "upload_limit",
+                "Demo chỉ nhận tối đa "
+                f"{config.MAX_UPLOADED_DOCS} tài liệu tải lên / Demo allows at most {config.MAX_UPLOADED_DOCS} uploaded documents.",
+                413,
+            )
         payload = await file.read()
         try:
             meta = upload.validate_upload(file.filename or "", payload)
@@ -93,6 +106,12 @@ def reparse(doc_id: str, backend: str, store) -> DocumentOut:
     row = db.get_document(doc_id)
     if row is None:
         raise ApiError("not_found", "Document not found.", 404)
+    if config.FREE_PROFILE and backend == "llamaparse":
+        raise ApiError(
+            "parser_disabled",
+            "LlamaParse is disabled in the free profile; choose MarkItDown instead.",
+            400,
+        )
     if backend == "llamaparse" and not config.LLAMA_CLOUD_API_KEY:
         raise ApiError(
             "llama_key_missing",
@@ -104,6 +123,15 @@ def reparse(doc_id: str, backend: str, store) -> DocumentOut:
 
 
 def remove(doc_id: str, store) -> int:
+    row = db.get_document(doc_id)
+    if row is None:
+        raise KeyError(doc_id)
+    if row.get("is_seed"):
+        raise ApiError(
+            "sample_locked",
+            "Tài liệu mẫu không thể xóa / Sample documents cannot be deleted.",
+            403,
+        )
     return upload.delete_document(doc_id, store)
 
 

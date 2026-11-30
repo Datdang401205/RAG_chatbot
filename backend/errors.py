@@ -65,6 +65,11 @@ def status_code(exc: BaseException) -> int | None:
 
 def provider_code(exc: BaseException) -> str | None:
     code = status_code(exc)
-    if code in (401, 404, 429):
+    if code in (401, 404):
         return f"provider_{code}"
+    message = str(exc).lower()
+    if "trial" in message and ("limit" in message or "quota" in message):
+        return "trial_quota"
+    if code == 429:
+        return "provider_429"
     return None

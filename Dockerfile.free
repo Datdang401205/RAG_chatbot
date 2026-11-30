@@ -1,0 +1,58 @@
+FROM python:3.12.7-slim AS builder
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PATH=/opt/venv/bin:$PATH
+
+RUN apt-get update && apt-get install -y --no-install-recommends libmagic1 && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+COPY requirements-free.txt ./
+RUN pip install -r requirements-free.txt
+
+COPY app.py ./
+COPY src ./src
+COPY backend ./backend
+COPY demo_docs ./demo_docs
+COPY scripts/build_free_seed.py ./scripts/build_free_seed.py
+
+ENV SEED_BUILD_DIR=/tmp/rag-free-build \
+    SEED_OUT_DIR=/opt/rag-free/seed \
+    MODEL_OUT_DIR=/opt/rag-free/model-cache
+
+RUN python scripts/build_free_seed.py
+
+FROM python:3.12.7-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PATH=/opt/venv/bin:$PATH \
+    DEPLOY_PROFILE=free \
+    ENVIRONMENT=production \
+    FREE_EMBED_BACKEND=fastembed \
+    TEMP_DIR=/tmp/rag-free \
+    FREE_SEED_DIR=/opt/rag-free/seed \
+    FREE_MODEL_SOURCE_DIR=/opt/rag-free/model-cache \
+    MEMORY_LIMIT_MB=512 \
+    MAX_UPLOAD_MB=2 \
+    MAX_UPLOADED_DOCS=3 \
+    MAX_PARSE_PAGES=10 \
+    PARSER_MODE=markitdown
+
+RUN apt-get update && apt-get install -y --no-install-recommends libmagic1 && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /opt/rag-free /opt/rag-free
+COPY app.py ./
+COPY src ./src
+COPY backend ./backend
+COPY demo_docs ./demo_docs
+COPY scripts/start_free.py ./scripts/start_free.py
+
+EXPOSE 8000
+
+CMD ["python", "scripts/start_free.py"]

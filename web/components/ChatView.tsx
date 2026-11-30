@@ -221,7 +221,7 @@ export function ChatView() {
             )}
             <div
               className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                turn.role === "user" ? "bg-cyan-600 text-white" : "border border-slate-800 bg-slate-900/70 text-slate-200"
+                turn.role === "user" ? "bg-cyan-500 text-[var(--accent-fg)]" : "border border-slate-800 bg-slate-900/70 text-slate-200"
               }`}
             >
               {turn.role === "assistant" ? (
@@ -254,7 +254,7 @@ export function ChatView() {
               className="max-w-[80%] rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-sm leading-relaxed text-slate-200"
             >
               <Markdown content={answer} {...markdownProps} />
-              {pending && <span className="ml-1 inline-block h-4 w-1 animate-pulse bg-cyan-300" />}
+              {pending && <span className="ml-1 inline-block h-4 w-1 bg-cyan-300 motion-safe:animate-pulse motion-reduce:opacity-70" />}
             </div>
           </div>
         )}

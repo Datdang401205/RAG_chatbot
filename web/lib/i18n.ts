@@ -19,6 +19,7 @@ const vi = {
   totalTime: "Tổng thời gian",
   waking: "Đang đánh thức máy chủ…",
   warming: "Đang chuẩn bị mô hình…",
+  freeStartupNotice: "Máy chủ miễn phí có thể mất khoảng một phút để khởi động",
   error: "Lỗi",
   loginTitle: "Đăng nhập",
   password: "Mật khẩu",
@@ -54,11 +55,13 @@ const vi = {
   confirmDeleteBody: "Tài liệu và các đoạn đã nhúng sẽ bị xóa vĩnh viễn. Không thể hoàn tác.",
   status: "Trạng thái",
   file: "Tệp",
+  sample: "mẫu",
   actions: "Thao tác",
   pages: "Số trang",
   chunks: "Đoạn",
   stats: "Thống kê",
   noDocuments: "Chưa có tài liệu. Tải lên PDF, Word, PowerPoint, Excel, Markdown hoặc văn bản để bắt đầu.",
+  loadingDocuments: "Đang tải tài liệu…",
   uploadFormats: "PDF, Word, PowerPoint, Excel, HTML, CSV, JSON, XML, Markdown hoặc văn bản · giới hạn dung lượng do máy chủ quy định.",
   documentsReady: "Tài liệu sẵn sàng",
   callsToday: "Lượt hôm nay",
@@ -96,6 +99,8 @@ const vi = {
   uploadOfflineHint: "Tệp Word/PowerPoint/Excel được chuyển đổi cục bộ, miễn phí.",
   dataProcessingNotice:
     "Tài liệu và câu hỏi được xử lý bởi dịch vụ AI bên thứ ba (Cohere; LlamaParse cho một số tệp PDF). Không tải lên thông tin nhạy cảm.",
+  freeUploadNotice:
+    "Tài liệu bạn tải lên chỉ lưu tạm thời và sẽ mất khi máy chủ khởi động lại",
 } as const;
 
 const en: Record<keyof typeof vi, string> = {
@@ -113,6 +118,7 @@ const en: Record<keyof typeof vi, string> = {
   totalTime: "Total time",
   waking: "Waking the server…",
   warming: "Preparing the model…",
+  freeStartupNotice: "Free servers may take about a minute to start",
   error: "Error",
   loginTitle: "Sign in",
   password: "Password",
@@ -148,11 +154,13 @@ const en: Record<keyof typeof vi, string> = {
   confirmDeleteBody: "The document and its embedded chunks will be removed permanently. This cannot be undone.",
   status: "Status",
   file: "File",
+  sample: "sample",
   actions: "Actions",
   pages: "Pages",
   chunks: "Chunks",
   stats: "Stats",
   noDocuments: "No documents yet. Upload a PDF, Word, PowerPoint, Excel, Markdown or text file to begin.",
+  loadingDocuments: "Loading documents…",
   uploadFormats: "PDF, Word, PowerPoint, Excel, HTML, CSV, JSON, XML, Markdown or text · size limit is set by the server.",
   documentsReady: "Ready documents",
   callsToday: "Calls today",
@@ -190,6 +198,8 @@ const en: Record<keyof typeof vi, string> = {
   uploadOfflineHint: "Word/PowerPoint/Excel files are converted locally, for free.",
   dataProcessingNotice:
     "Documents and questions are processed by third-party AI services (Cohere; LlamaParse for some PDFs). Do not upload sensitive information.",
+  freeUploadNotice:
+    "Uploaded documents are temporary and disappear when the server restarts",
 };
 
 export type TranslationKey = keyof typeof vi;

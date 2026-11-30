@@ -1,0 +1,41 @@
+services:
+  - name: rag-chatbot-free-api
+    type: web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile.cohere
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: DEPLOY_PROFILE
+        value: free
+      - key: ENVIRONMENT
+        value: production
+      - key: FREE_EMBED_BACKEND
+        value: cohere
+      - key: EMBED_MODEL
+        value: cohere/embed-v4.0
+      - key: MEMORY_LIMIT_MB
+        value: '512'
+      - key: MAX_UPLOAD_MB
+        value: '2'
+      - key: MAX_UPLOADED_DOCS
+        value: '3'
+      - key: MAX_PARSE_PAGES
+        value: '10'
+      - key: SESSION_CALL_LIMIT
+        value: '10'
+      - key: WARMUP_TIMEOUT_SECONDS
+        value: '180'
+      - key: FREE_MONTHLY_CALL_BUDGET
+        value: '1000'
+      - key: WEB_ORIGIN
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: TOKEN_SECRET
+        sync: false
+      - key: COHERE_API_KEY
+        sync: false

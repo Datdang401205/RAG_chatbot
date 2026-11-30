@@ -19,6 +19,7 @@ export type DocumentOut = {
   error?: (string | null);
   parser?: (string | null);
   parser_note?: (string | null);
+  sample?: boolean;
   uploaded_at: string;
 };
 

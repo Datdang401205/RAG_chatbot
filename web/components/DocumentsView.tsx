@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { Activity, FileText, RotateCcw, Trash2, UploadCloud } from "lucide-react";
+import { Activity, FileText, Info, RotateCcw, Trash2, UploadCloud } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { useHealthProfile } from "@/lib/health";
 import { translate, useLocale } from "@/lib/i18n";
 import type { DocumentOut, StatsOut } from "@/lib/types";
 import { Dialog } from "@/components/Dialog";
@@ -23,8 +24,10 @@ const allowedExtensions = new Set([
 
 export function DocumentsView() {
   const locale = useLocale();
+  const { isFree } = useHealthProfile();
   const [documents, setDocuments] = useState<DocumentOut[]>([]);
   const [stats, setStats] = useState<StatsOut | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -51,9 +54,11 @@ export function DocumentsView() {
       const [list, summary] = await Promise.all([api.documents(), api.stats()]);
       setDocuments(list);
       setStats(summary);
+      setLoaded(true);
     } catch (caught) {
       setNotice(null);
       setError(caught instanceof ApiError ? caught.message : translate(locale, "requestFailed"));
+      setLoaded(true);
     }
   }, [locale]);
 
@@ -101,9 +106,10 @@ export function DocumentsView() {
     }
   };
 
-  const remove = async (id: string) => {
+  const remove = async (doc: DocumentOut) => {
+    if (doc.sample) return;
     try {
-      await api.deleteDocument(id);
+      await api.deleteDocument(doc.id);
       setDeleteDoc(null);
       await load();
       succeed(translate(locale, "status_deleted"));
@@ -114,6 +120,7 @@ export function DocumentsView() {
 
   const reparse = async () => {
     if (!reparseDoc) return;
+    if (isFree && reparseBackend === "llamaparse") return;
     try {
       await api.reparseDocument(reparseDoc.id, reparseBackend);
       setReparseDoc(null);
@@ -131,13 +138,29 @@ export function DocumentsView() {
         <div>
           <h1 className="text-xl font-semibold">{translate(locale, "uploadTitle")}</h1>
           <p className="mt-1 text-xs text-slate-400">{translate(locale, "uploadFormats")}</p>
-          <p className="mt-2 max-w-2xl rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+          <p className="mt-2 max-w-2xl rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-300">
             {translate(locale, "dataProcessingNotice")}
           </p>
+          {isFree && (
+            <p
+              role="status"
+              className="mt-2 flex max-w-2xl items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-300"
+            >
+              <Info size={14} className="mt-0.5 shrink-0" />
+              {translate(locale, "freeUploadNotice")}
+            </p>
+          )}
         </div>
-        <label className="cursor-pointer rounded-xl bg-cyan-500 px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:bg-cyan-400">
+        <label className="cursor-pointer rounded-xl bg-cyan-500 px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:bg-cyan-400 focus-within:ring-2 focus-within:ring-cyan-500 focus-within:ring-offset-2 focus-within:ring-offset-slate-950">
           {uploading ? `${translate(locale, "uploading")} ${progress}%` : translate(locale, "upload")}
-          <input ref={fileRef} type="file" multiple hidden onChange={(event) => void upload(event)} />
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            className="sr-only"
+            disabled={uploading}
+            onChange={(event) => void upload(event)}
+          />
         </label>
       </div>
 
@@ -161,8 +184,13 @@ export function DocumentsView() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-slate-800">
-        <table className="w-full text-left text-sm">
+      <div
+        role="region"
+        aria-label={translate(locale, "documents")}
+        tabIndex={0}
+        className="overflow-x-auto rounded-xl border border-slate-800"
+      >
+        <table className="w-full min-w-[36rem] text-left text-sm">
           <thead className="bg-slate-900/70 text-xs uppercase tracking-wide text-slate-400">
             <tr>
               <th className="px-4 py-3">{translate(locale, "file")}</th>
@@ -176,7 +204,14 @@ export function DocumentsView() {
             {documents.map((doc) => (
               <tr key={doc.id} className="hover:bg-slate-900/40">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-slate-200">{doc.filename}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium text-slate-200">{doc.filename}</p>
+                    {doc.sample && (
+                      <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] font-medium text-violet-300">
+                        {translate(locale, "sample")}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-400">{(doc.size_bytes / 1024 / 1024).toFixed(2)} MB</p>
                   {doc.error && <p className="mt-1 text-xs text-rose-300">{doc.error}</p>}
                 </td>
@@ -214,14 +249,16 @@ export function DocumentsView() {
                         <span className="sr-only">{translate(locale, "retry")}</span>
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setDeleteDoc(doc)}
-                      className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-rose-500/10 hover:text-rose-300"
-                    >
-                      <Trash2 size={15} />
-                      <span className="sr-only">{translate(locale, "delete")}</span>
-                    </button>
+                    {!doc.sample && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteDoc(doc)}
+                        className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-rose-500/10 hover:text-rose-300"
+                      >
+                        <Trash2 size={15} />
+                        <span className="sr-only">{translate(locale, "delete")}</span>
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -231,7 +268,9 @@ export function DocumentsView() {
         {documents.length === 0 && (
           <div className="border-t border-slate-800 px-5 py-10 text-center">
             <UploadCloud size={22} className="mx-auto mb-3 text-slate-500" />
-            <p className="text-sm text-slate-300">{translate(locale, "noDocuments")}</p>
+            <p className="text-sm text-slate-300">
+              {translate(locale, loaded ? "noDocuments" : "loadingDocuments")}
+            </p>
           </div>
         )}
       </div>
@@ -257,18 +296,20 @@ export function DocumentsView() {
           >
             {translate(locale, "reparseMarkitdown")}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!parserDoc) return;
-              setReparseDoc(parserDoc);
-              setReparseBackend("llamaparse");
-              setParserDoc(null);
-            }}
-            className="rounded-lg border border-slate-700 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
-          >
-            {translate(locale, "reparseLlamaparse")}
-          </button>
+          {!isFree && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!parserDoc) return;
+                setReparseDoc(parserDoc);
+                setReparseBackend("llamaparse");
+                setParserDoc(null);
+              }}
+              className="rounded-lg border border-slate-700 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
+            >
+              {translate(locale, "reparseLlamaparse")}
+            </button>
+          )}
         </div>
       </Dialog>
 
@@ -292,9 +333,9 @@ export function DocumentsView() {
           <button
             type="button"
             onClick={() => {
-              if (deleteDoc) void remove(deleteDoc.id);
+              if (deleteDoc && !deleteDoc.sample) void remove(deleteDoc);
             }}
-            className="rounded-lg bg-rose-500 px-3 py-2 text-xs font-medium text-white hover:bg-rose-400"
+            className="rounded-lg bg-rose-500 px-3 py-2 text-xs font-medium text-[var(--danger-fg)] hover:bg-rose-400"
           >
             {translate(locale, "delete")}
           </button>

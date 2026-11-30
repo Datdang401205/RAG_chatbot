@@ -68,6 +68,17 @@
     },
     {
       "theme": "dark",
+      "pair": "chat bubble label",
+      "foregroundToken": "accent-fg",
+      "backgroundToken": "accent",
+      "foreground": "#042f2e",
+      "background": "#22d3ee",
+      "ratio": 8.01,
+      "required": 4.5,
+      "pass": "PASS"
+    },
+    {
+      "theme": "dark",
       "pair": "panel-2 text",
       "foregroundToken": "text",
       "backgroundToken": "panel-2",
@@ -95,6 +106,17 @@
       "backgroundToken": "danger-soft",
       "foreground": "#fb7185",
       "background": "#4c0519",
+      "ratio": 5.81,
+      "required": 4.5,
+      "pass": "PASS"
+    },
+    {
+      "theme": "dark",
+      "pair": "danger button label",
+      "foregroundToken": "danger-fg",
+      "backgroundToken": "danger",
+      "foreground": "#4c0519",
+      "background": "#fb7185",
       "ratio": 5.81,
       "required": 4.5,
       "pass": "PASS"
@@ -200,6 +222,17 @@
     },
     {
       "theme": "light",
+      "pair": "chat bubble label",
+      "foregroundToken": "accent-fg",
+      "backgroundToken": "accent",
+      "foreground": "#ffffff",
+      "background": "#0e7490",
+      "ratio": 5.36,
+      "required": 4.5,
+      "pass": "PASS"
+    },
+    {
+      "theme": "light",
       "pair": "panel-2 text",
       "foregroundToken": "text",
       "backgroundToken": "panel-2",
@@ -228,6 +261,17 @@
       "foreground": "#be123c",
       "background": "#ffe4e6",
       "ratio": 5.24,
+      "required": 4.5,
+      "pass": "PASS"
+    },
+    {
+      "theme": "light",
+      "pair": "danger button label",
+      "foregroundToken": "danger-fg",
+      "backgroundToken": "danger",
+      "foreground": "#ffffff",
+      "background": "#be123c",
+      "ratio": 6.29,
       "required": 4.5,
       "pass": "PASS"
     },

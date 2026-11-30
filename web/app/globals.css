@@ -12,6 +12,7 @@
   --accent-fg: #042f2e;
   --accent-soft: #083344;
   --danger: #fb7185;
+  --danger-fg: #4c0519;
   --danger-soft: #4c0519;
   --success: #34d399;
   --success-soft: #022c22;
@@ -33,6 +34,7 @@ html[data-theme="light"] {
   --accent-fg: #ffffff;
   --accent-soft: #cffafe;
   --danger: #be123c;
+  --danger-fg: #ffffff;
   --danger-soft: #ffe4e6;
   --success: #047857;
   --success-soft: #d1fae5;
@@ -110,4 +112,10 @@ textarea {
 body {
   background: var(--bg);
   color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transition {
+    transition-duration: 0ms;
+  }
 }

@@ -49,6 +49,7 @@ MIGRATIONS = (
     "CREATE UNIQUE INDEX documents_sha256_active ON documents(sha256) "
     "WHERE status != 'deleted'",
     "CREATE INDEX documents_status_updated ON documents(status, updated_at)",
+    "ALTER TABLE documents ADD COLUMN is_seed INTEGER NOT NULL DEFAULT 0",
 )
 _PARSERS = ("llamaparse", "markitdown", "local")
 
@@ -149,6 +150,7 @@ def create_document(
     n_chunks: int | None = None,
     parser_note: str | None = None,
     doc_id: str | None = None,
+    is_seed: bool = False,
 ) -> tuple[dict, bool]:
     if status not in STATUSES or parser not in _PARSERS:
         raise ValueError("invalid status or parser")
@@ -176,14 +178,15 @@ def create_document(
         parser_note,
         now,
         now,
+        int(is_seed),
     )
     try:
         with transaction(conn):
             conn.execute(
                 "INSERT INTO documents (id, filename, sha256, ext, size_bytes, "
                 "status, error, n_pages, n_chunks, parser, parser_note, "
-                "uploaded_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "uploaded_at, updated_at, is_seed) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 record,
             )
     except sqlite3.IntegrityError:
@@ -276,6 +279,34 @@ def set_parser(doc_id: str, parser: str, note: str | None = None) -> dict:
             (parser, note, _now(), doc_id),
         )
     return get_document(doc_id, conn)
+
+
+def mark_seed(doc_id: str) -> dict:
+    conn = connection()
+    init(conn)
+    with transaction(conn):
+        conn.execute(
+            "UPDATE documents SET is_seed = 1, updated_at = ? WHERE id = ?",
+            (_now(), doc_id),
+        )
+    return get_document(doc_id, conn)
+
+
+def count_uploads() -> int:
+    rows = _rows(
+        connection(),
+        "SELECT id FROM documents WHERE status != 'deleted' "
+        "AND COALESCE(is_seed, 0) = 0",
+    )
+    return len(rows)
+
+
+def seed_count() -> int:
+    rows = _rows(
+        connection(),
+        "SELECT id FROM documents WHERE status != 'deleted' AND is_seed = 1",
+    )
+    return len(rows)
 
 
 def other_active_with_sha(sha256: str, exclude_id: str) -> bool:

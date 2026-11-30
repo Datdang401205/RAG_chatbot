@@ -72,7 +72,14 @@ async def security_headers(request: Request, call_next):
 
 @app.get("/health")
 async def health() -> dict:
-    return {"ok": True, "ready": ready()}
+    return {
+        "ok": True,
+        "ready": ready(),
+        "profile": settings.profile,
+        "ephemeral": settings.ephemeral,
+        "seed_docs": settings.seed_docs,
+        "uploads_enabled": settings.uploads_enabled,
+    }
 
 
 @app.post("/auth/login", response_model=LoginOut)
