@@ -4,6 +4,7 @@ from typing import AsyncIterable
 
 from fastapi import Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
+from src import db
 
 from backend import rag, state
 from backend.errors import provider_code
@@ -49,6 +50,7 @@ async def stream(
     body: ChatIn,
     sid: str,
     runtime: Runtime | None = None,
+    owner_id: str | None = None,
 ) -> AsyncIterable[ServerSentEvent]:
     start = time.perf_counter()
     if runtime is None:
@@ -64,10 +66,20 @@ async def stream(
         yield _error(blocked or "rate_limited")
         return
 
+    doc_ids: list[str] | None = None
+    if owner_id is not None:
+        visible = db.list_documents(statuses=("ready",), owner_id=owner_id)
+        doc_ids = [row["id"] for row in visible]
+
     try:
-        sources, context = await asyncio.to_thread(
-            rag.retrieve, runtime.store, body.question, body.k
-        )
+        if doc_ids is not None:
+            sources, context = await asyncio.to_thread(
+                rag.retrieve, runtime.store, body.question, body.k, doc_ids
+            )
+        else:
+            sources, context = await asyncio.to_thread(
+                rag.retrieve, runtime.store, body.question, body.k
+            )
     except Exception as exc:
         yield _error(provider_code(exc) or "retrieval_failed", exc)
         return

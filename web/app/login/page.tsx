@@ -1,17 +1,19 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, MessageSquareText } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { setToken } from "@/lib/auth";
-import { setLocale, translate, useLocale } from "@/lib/i18n";
+import { setToken, setUserEmail } from "@/lib/auth";
+import { setLocale, translate, translateAuthError, useLocale } from "@/lib/i18n";
 import { ErrorToast } from "@/components/ErrorToast";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function LoginPage() {
   const router = useRouter();
   const locale = useLocale();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -19,15 +21,21 @@ export default function LoginPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!password || busy) return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const result = await api.login({ password });
+      const result = await api.login(trimmedEmail, password);
       setToken(result.token);
+      setUserEmail(result.user.email);
       router.replace("/");
     } catch (caught) {
-      setError(caught instanceof ApiError && caught.status === 401 ? translate(locale, "invalidPassword") : translate(locale, "requestFailed"));
+      setError(
+        caught instanceof ApiError
+          ? translateAuthError(locale, caught.code)
+          : translate(locale, "requestFailed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -55,6 +63,19 @@ export default function LoginPage() {
 
         <form onSubmit={(event) => void submit(event)} className="space-y-4">
           <label className="block">
+            <span className="mb-2 block text-xs text-slate-400">{translate(locale, "email")}</span>
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              placeholder={translate(locale, "emailPlaceholder")}
+              required
+              className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-3 text-sm placeholder:text-slate-600"
+            />
+          </label>
+
+          <label className="block">
             <span className="mb-2 block text-xs text-slate-400">{translate(locale, "password")}</span>
             <span className="flex items-center rounded-xl border border-slate-800 bg-slate-950 px-3">
               <input
@@ -62,6 +83,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
+                required
                 className="flex-1 bg-transparent py-3 text-sm"
               />
               <button
@@ -77,17 +99,27 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={!password || busy}
+            disabled={!email.trim() || !password || busy}
             className="w-full rounded-xl bg-cyan-500 py-3 text-sm font-semibold text-[var(--accent-fg)] transition hover:bg-cyan-400 disabled:opacity-40"
           >
             {busy ? translate(locale, "signingIn") : translate(locale, "signIn")}
           </button>
         </form>
 
+        <p className="mt-5 text-center text-xs text-slate-400">
+          {translate(locale, "noAccount")}{" "}
+          <Link
+            href="/register"
+            className="font-medium text-cyan-400 underline-offset-2 hover:text-cyan-300 hover:underline"
+          >
+            {translate(locale, "register")}
+          </Link>
+        </p>
+
         <button
           type="button"
           onClick={() => setLocale(locale === "vi" ? "en" : "vi")}
-          className="mt-5 flex min-h-11 w-full items-center justify-center rounded-lg px-3 py-2 text-center text-xs text-slate-500 transition hover:bg-slate-800/60 hover:text-slate-300"
+          className="mt-3 flex min-h-11 w-full items-center justify-center rounded-lg px-3 py-2 text-center text-xs text-slate-500 transition hover:bg-slate-800/60 hover:text-slate-300"
         >
           {translate(locale, "language")}: {locale.toUpperCase()}
         </button>

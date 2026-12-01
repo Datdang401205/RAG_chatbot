@@ -1,3 +1,4 @@
+import hmac
 import json
 import os
 import sys
@@ -13,7 +14,8 @@ from src import config, db
 
 from backend import chat as chat_stream
 from backend import documents as docs_api
-from backend.auth import check_password, issue_token, require_session
+from backend import users
+from backend.auth import check_auth_throttle, issue_token, require_session
 from backend.errors import ApiError, install as install_errors
 from backend.schemas import (
     ChatIn,
@@ -21,8 +23,10 @@ from backend.schemas import (
     LoginIn,
     LoginOut,
     MarkdownOut,
+    RegisterIn,
     ReparseIn,
     StatsOut,
+    UserOut,
 )
 from backend.settings import API_VERSION, settings
 from backend.state import (
@@ -82,13 +86,53 @@ async def health() -> dict:
     }
 
 
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@app.post("/auth/register", response_model=LoginOut, status_code=201)
+async def register(body: RegisterIn, request: Request) -> LoginOut:
+    check_auth_throttle(_client_ip(request), body.email)
+    if not settings.invite_code or not hmac.compare_digest(
+        body.invite_code, settings.invite_code
+    ):
+        raise ApiError("invalid_invite", "Mã mời chưa đúng.", 403)
+    if not users.validate_email(body.email):
+        raise ApiError("invalid_email", "Email không hợp lệ.", 400)
+    if not users.validate_password(body.password):
+        raise ApiError("weak_password", "Mật khẩu phải từ 8 đến 128 ký tự.", 400)
+    try:
+        user = users.create_user(
+            body.email,
+            body.password,
+            database_url=settings.database_url or None,
+        )
+    except users.EmailTakenError as exc:
+        raise ApiError("email_taken", "Email đã được đăng ký.", 409) from exc
+    token = issue_token(user["id"], user["email"])
+    return LoginOut(token=token, user=UserOut(**user))
+
+
 @app.post("/auth/login", response_model=LoginOut)
-async def login(body: LoginIn) -> LoginOut:
-    if not settings.app_password:
-        raise ApiError("auth_not_configured", "Sign-in is not configured.", 503)
-    if not check_password(body.password):
-        raise ApiError("incorrect_password", "Mật khẩu chưa đúng.", 401)
-    return LoginOut(token=issue_token())
+async def login(body: LoginIn, request: Request) -> LoginOut:
+    check_auth_throttle(_client_ip(request), body.email)
+    user = users.authenticate(
+        body.email,
+        body.password,
+        database_url=settings.database_url or None,
+    )
+    if user is None:
+        raise ApiError("incorrect_credentials", "Email hoặc mật khẩu chưa đúng.", 401)
+    token = issue_token(user["id"], user["email"])
+    return LoginOut(token=token, user=UserOut(**user))
+
+
+@app.get("/auth/me", response_model=UserOut)
+async def me(session: dict = Depends(require_session)) -> UserOut:
+    return UserOut(id=session["uid"], email=session["email"])
 
 
 @app.post("/chat", response_class=EventSourceResponse)
@@ -97,13 +141,15 @@ async def chat(
     request: Request,
     session: dict = Depends(require_session),
 ) -> AsyncIterable[ServerSentEvent]:
-    async for event in chat_stream.stream(request, body, session["sid"]):
+    async for event in chat_stream.stream(
+        request, body, session["sid"], owner_id=session["uid"]
+    ):
         yield event
 
 
 @app.get("/documents", response_model=list[DocumentOut])
 async def documents(session: dict = Depends(require_session)) -> list[DocumentOut]:
-    return docs_api.list_all()
+    return docs_api.list_all(owner_id=session["uid"])
 
 
 @app.post("/documents", response_model=list[DocumentOut])
@@ -112,7 +158,7 @@ async def upload_documents(
     session: dict = Depends(require_session),
     runtime: Runtime = Depends(runtime_dep),
 ) -> list[DocumentOut]:
-    return await docs_api.create(files)
+    return await docs_api.create(files, owner_id=session["uid"])
 
 
 @app.delete("/documents/{doc_id}")
@@ -122,7 +168,7 @@ async def delete_document(
     runtime: Runtime = Depends(runtime_dep),
 ) -> dict:
     try:
-        removed = docs_api.remove(doc_id, runtime.store)
+        removed = docs_api.remove(doc_id, runtime.store, owner_id=session["uid"])
     except KeyError as exc:
         raise ApiError("not_found", "Document not found.", 404) from exc
     return {"deleted": True, "chunks_removed": removed}
@@ -134,7 +180,7 @@ async def retry_document(
     session: dict = Depends(require_session),
 ) -> DocumentOut:
     try:
-        docs_api.retry(doc_id)
+        docs_api.retry(doc_id, owner_id=session["uid"])
         row = db.get_document(doc_id)
     except KeyError as exc:
         raise ApiError("not_found", "Document not found.", 404) from exc
@@ -148,7 +194,7 @@ async def document_markdown(
     doc_id: str,
     session: dict = Depends(require_session),
 ) -> MarkdownOut:
-    return docs_api.markdown(doc_id)
+    return docs_api.markdown(doc_id, owner_id=session["uid"])
 
 
 @app.get("/documents/{doc_id}/markdown/download")
@@ -157,7 +203,7 @@ async def download_document_markdown(
     session: dict = Depends(require_session),
     runtime: Runtime = Depends(runtime_dep),
 ) -> FileResponse:
-    path, filename = docs_api.markdown_download(doc_id)
+    path, filename = docs_api.markdown_download(doc_id, owner_id=session["uid"])
     return FileResponse(path, media_type="text/markdown", filename=filename)
 
 
@@ -169,7 +215,9 @@ async def reparse_document(
     runtime: Runtime = Depends(runtime_dep),
 ) -> DocumentOut:
     try:
-        return docs_api.reparse(doc_id, body.backend, runtime.store)
+        return docs_api.reparse(
+            doc_id, body.backend, runtime.store, owner_id=session["uid"]
+        )
     except KeyError as exc:
         raise ApiError("not_found", "Document not found.", 404) from exc
 
@@ -179,11 +227,8 @@ async def stats(
     session: dict = Depends(require_session),
     runtime: Runtime = Depends(runtime_dep),
 ) -> StatsOut:
-    counts = db.stats()
-    try:
-        chunks = int(runtime.store._collection.count())
-    except Exception:
-        chunks = int(counts.get("chunks") or 0)
+    counts = db.stats(owner_id=session["uid"])
+    chunks = int(counts.get("chunks") or 0)
     return StatsOut(
         documents_ready=int(counts.get("ready") or 0),
         chunks=chunks,

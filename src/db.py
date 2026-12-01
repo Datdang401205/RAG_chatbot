@@ -50,6 +50,11 @@ MIGRATIONS = (
     "WHERE status != 'deleted'",
     "CREATE INDEX documents_status_updated ON documents(status, updated_at)",
     "ALTER TABLE documents ADD COLUMN is_seed INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE documents ADD COLUMN owner_id TEXT",
+    "DROP INDEX IF EXISTS documents_sha256_active",
+    "CREATE UNIQUE INDEX IF NOT EXISTS documents_owner_sha256_active "
+    "ON documents(COALESCE(owner_id, ''), sha256) WHERE status != 'deleted'",
+    "CREATE INDEX IF NOT EXISTS documents_owner_id ON documents(owner_id)",
 )
 _PARSERS = ("llamaparse", "markitdown", "local")
 
@@ -151,6 +156,7 @@ def create_document(
     parser_note: str | None = None,
     doc_id: str | None = None,
     is_seed: bool = False,
+    owner_id: str | None = None,
 ) -> tuple[dict, bool]:
     if status not in STATUSES or parser not in _PARSERS:
         raise ValueError("invalid status or parser")
@@ -158,8 +164,10 @@ def create_document(
     init(conn)
     existing = _row(
         conn,
-        "SELECT * FROM documents WHERE sha256 = ? AND status != 'deleted'",
-        (sha256,),
+        "SELECT * FROM documents "
+        "WHERE COALESCE(owner_id, '') = COALESCE(?, '') "
+        "AND sha256 = ? AND status != 'deleted'",
+        (owner_id, sha256),
     )
     if existing:
         return existing, False
@@ -179,21 +187,24 @@ def create_document(
         now,
         now,
         int(is_seed),
+        owner_id,
     )
     try:
         with transaction(conn):
             conn.execute(
                 "INSERT INTO documents (id, filename, sha256, ext, size_bytes, "
                 "status, error, n_pages, n_chunks, parser, parser_note, "
-                "uploaded_at, updated_at, is_seed) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "uploaded_at, updated_at, is_seed, owner_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 record,
             )
     except sqlite3.IntegrityError:
         existing = _row(
             conn,
-            "SELECT * FROM documents WHERE sha256 = ? AND status != 'deleted'",
-            (sha256,),
+            "SELECT * FROM documents "
+            "WHERE COALESCE(owner_id, '') = COALESCE(?, '') "
+            "AND sha256 = ? AND status != 'deleted'",
+            (owner_id, sha256),
         )
         if existing:
             return existing, False
@@ -208,28 +219,32 @@ def get_document(doc_id: str, conn: sqlite3.Connection | None = None) -> dict | 
 
 
 def list_documents(
-    statuses: tuple[str, ...] | None = None, conn: sqlite3.Connection | None = None
+    statuses: tuple[str, ...] | None = None,
+    conn: sqlite3.Connection | None = None,
+    owner_id: str | None = None,
 ) -> list[dict]:
     conn = conn or connection()
     init(conn)
+    where: list[str] = []
+    params: list = []
     if statuses:
         marks = ",".join("?" for _ in statuses)
-        rows = _rows(
-            conn,
-            f"SELECT * FROM documents WHERE status IN ({marks}) "
-            "ORDER BY uploaded_at DESC",
-            tuple(statuses),
-        )
+        where.append(f"status IN ({marks})")
+        params.extend(statuses)
     else:
-        rows = _rows(
-            conn, "SELECT * FROM documents WHERE status != 'deleted' "
-            "ORDER BY uploaded_at DESC"
-        )
-    return rows
+        where.append("status != 'deleted'")
+    if owner_id is not None:
+        where.append("(owner_id = ? OR owner_id IS NULL)")
+        params.append(owner_id)
+    return _rows(
+        conn,
+        f"SELECT * FROM documents WHERE {' AND '.join(where)} ORDER BY uploaded_at DESC",
+        tuple(params),
+    )
 
 
-def stats() -> dict:
-    rows = list_documents()
+def stats(owner_id: str | None = None) -> dict:
+    rows = list_documents(owner_id=owner_id)
     return {
         "documents": len(rows),
         "ready": sum(row["status"] == "ready" for row in rows),
@@ -292,12 +307,22 @@ def mark_seed(doc_id: str) -> dict:
     return get_document(doc_id, conn)
 
 
-def count_uploads() -> int:
-    rows = _rows(
-        connection(),
-        "SELECT id FROM documents WHERE status != 'deleted' "
-        "AND COALESCE(is_seed, 0) = 0",
-    )
+def count_uploads(owner_id: str | None = None) -> int:
+    conn = connection()
+    init(conn)
+    if owner_id is not None:
+        rows = _rows(
+            conn,
+            "SELECT id FROM documents WHERE status != 'deleted' "
+            "AND COALESCE(is_seed, 0) = 0 AND owner_id = ?",
+            (owner_id,),
+        )
+    else:
+        rows = _rows(
+            conn,
+            "SELECT id FROM documents WHERE status != 'deleted' "
+            "AND COALESCE(is_seed, 0) = 0",
+        )
     return len(rows)
 
 

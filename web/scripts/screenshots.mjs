@@ -34,7 +34,8 @@ const mock = createServer((request, response) => {
     return;
   }
   if (url.startsWith("/health")) return json(200, { ok: true, ready: true });
-  if (url.startsWith("/auth/login")) return json(200, { token: "screenshot" });
+  if (url.startsWith("/auth/login")) return json(200, { token: "screenshot", user: { id: "u1", email: "demo@example.com" } });
+  if (url.startsWith("/auth/me")) return json(200, { id: "u1", email: "demo@example.com" });
   if (url.startsWith("/stats")) {
     return json(200, {
       documents_ready: 1,
@@ -98,6 +99,7 @@ async function prepare(page, theme, viewport) {
     localStorage.setItem("rag_theme", selected);
     localStorage.setItem("rag_locale", "vi");
     sessionStorage.setItem("rag_token", "screenshot");
+    sessionStorage.setItem("rag_user", "demo@example.com");
     document.documentElement.dataset.theme = selected;
   }, { theme });
 }

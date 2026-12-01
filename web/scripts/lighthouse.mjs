@@ -20,7 +20,8 @@ function json(response, status, body) {
 const mock = createServer((request, response) => {
   const url = request.url ?? "";
   if (url === "/health") return json(response, 200, { ok: true, ready: true });
-  if (url === "/auth/login") return json(response, 200, { token: "lighthouse" });
+  if (url === "/auth/login") return json(response, 200, { token: "lighthouse", user: { id: "u1", email: "demo@example.com" } });
+  if (url === "/auth/me") return json(response, 200, { id: "u1", email: "demo@example.com" });
   if (url === "/documents") return json(response, 200, []);
   if (url === "/stats") {
     return json(response, 200, {

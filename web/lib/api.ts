@@ -6,7 +6,9 @@ import type {
   LoginIn,
   LoginOut,
   MarkdownOut,
+  RegisterIn,
   StatsOut,
+  UserOut,
 } from "@/lib/types";
 
 export class ApiError extends Error {
@@ -50,7 +52,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     },
   });
 
-  if (response.status === 401 && path !== "/auth/login") unauthorized();
+  if (response.status === 401 && path !== "/auth/login" && path !== "/auth/register") unauthorized();
   if (!response.ok) throw await errorFrom(response);
   return response.json() as Promise<T>;
 }
@@ -60,11 +62,24 @@ function errorMessage(error: unknown): string {
 }
 
 export const api = {
-  async login(body: LoginIn): Promise<LoginOut> {
+  async login(email: string, password: string): Promise<LoginOut> {
+    const body: LoginIn = { email, password };
     return request<LoginOut>("/auth/login", {
       method: "POST",
       body: JSON.stringify(body),
     });
+  },
+
+  async register(email: string, password: string, inviteCode: string): Promise<LoginOut> {
+    const body: RegisterIn = { email, password, invite_code: inviteCode };
+    return request<LoginOut>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+
+  async me(): Promise<UserOut> {
+    return request<UserOut>("/auth/me");
   },
 
   async chat(body: ChatIn, signal?: AbortSignal): Promise<Response> {
@@ -147,13 +162,23 @@ export const api = {
       xhr.onerror = () => reject(new Error("Upload failed"));
       xhr.onload = () => {
         if (xhr.status === 401) unauthorized();
+        let body;
+        try {
+          body = JSON.parse(xhr.responseText);
+        } catch {
+          body = undefined;
+        }
         if (xhr.status < 200 || xhr.status >= 300) {
-          const body = JSON.parse(xhr.responseText || "{}");
+          body ??= {};
           reject(new ApiError(body.detail?.message ?? body.message ?? xhr.statusText, xhr.status, body.code ?? "upload_failed"));
           return;
         }
+        if (body === undefined) {
+          reject(new ApiError("Invalid server response", xhr.status, "upload_failed"));
+          return;
+        }
         onProgress?.(100);
-        resolve(JSON.parse(xhr.responseText) as DocumentOut[]);
+        resolve(body as DocumentOut[]);
       };
 
       xhr.send(form);

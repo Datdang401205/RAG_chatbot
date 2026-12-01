@@ -8,7 +8,8 @@ API_VERSION = "1.0.0"
 
 @dataclass(frozen=True)
 class Settings:
-    app_password: str
+    invite_code: str
+    database_url: str
     token_secret: str
     web_origins: tuple[str, ...]
     production: bool
@@ -35,10 +36,15 @@ def load_settings() -> Settings:
         "prod",
         "production",
     } or bool(os.getenv("RENDER"))
-    password = os.getenv("APP_PASSWORD", "").strip()
+    invite_code = os.getenv("INVITE_CODE", "").strip()
+    database_url = os.getenv("DATABASE_URL", "").strip()
     secret = os.getenv("TOKEN_SECRET", "").strip()
-    if production and (not password or not secret):
-        raise RuntimeError("APP_PASSWORD and TOKEN_SECRET are required in production")
+    if production and (not invite_code or not secret):
+        raise RuntimeError("INVITE_CODE and TOKEN_SECRET are required in production")
+    if production and config.FREE_PROFILE and not database_url:
+        raise RuntimeError(
+            "DATABASE_URL is required in production with the free profile"
+        )
     raw_origins = os.getenv("WEB_ORIGIN", "http://localhost:3000")
     origins = tuple(
         value.strip().rstrip("/")
@@ -46,7 +52,8 @@ def load_settings() -> Settings:
         if value.strip()
     )
     return Settings(
-        app_password=password,
+        invite_code=invite_code,
+        database_url=database_url,
         token_secret=secret,
         web_origins=origins,
         production=production,

@@ -20,7 +20,8 @@ Uploaded files live in `storage/uploads/`; synthetic fixtures live in `tests/dat
 ## Environment
 | Name | Where set | Secret? | Example |
 |---|---|---|---|
-| `APP_PASSWORD` | `.env`, Render | yes | `<strong-password>` |
+| `INVITE_CODE` | `.env`, Render | yes | `<invite-code>` |
+| `DATABASE_URL` | `.env`, Render | yes | `postgresql://...` (optional locally; SQLite fallback) |
 | `TOKEN_SECRET` | `.env`, Render | yes | `<random-secret>` |
 | `COHERE_API_KEY` | `.env`, Render | yes | `<cohere-token>` |
 | `LLAMA_CLOUD_API_KEY` | `.env`, Render | yes | `<llamaparse-token>` |

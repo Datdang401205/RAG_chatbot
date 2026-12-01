@@ -2,7 +2,7 @@ import os
 import re
 import uuid
 
-os.environ.setdefault("APP_PASSWORD", "test-password")
+os.environ.setdefault("INVITE_CODE", "test-invite")
 os.environ.setdefault("TOKEN_SECRET", "test-secret")
 os.environ.setdefault("WEB_ORIGIN", "http://localhost:3000")
 os.environ.setdefault("DISABLE_WARMUP", "1")
@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 from types import SimpleNamespace
 
-from backend import api, documents as docs_api, state
+from backend import api, auth as auth_mod, documents as docs_api, state
 from src import config, db
 from src.markdown import markdown_path
 
@@ -20,6 +20,7 @@ from src.markdown import markdown_path
 @pytest.fixture
 def client(tmp_path, monkeypatch, fake_store):
     db.reset_connections()
+    auth_mod.reset_auth_throttle()
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "app.db")
     monkeypatch.setattr(config, "UPLOAD_DIR", tmp_path / "uploads")
     monkeypatch.setattr(config, "STORAGE_DIR", tmp_path)
@@ -35,15 +36,29 @@ def client(tmp_path, monkeypatch, fake_store):
         yield test_client, tmp_path, fake_store
     api.app.dependency_overrides.clear()
     db.reset_connections()
+    auth_mod.reset_auth_throttle()
+
+
+def auth_with_user(client, email="md-user@example.com", password="password123"):
+    response = client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "invite_code": "test-invite"},
+    )
+    if response.status_code == 409:
+        response = client.post(
+            "/auth/login", json={"email": email, "password": password}
+        )
+    assert response.status_code in (200, 201), response.text
+    body = response.json()
+    return {"Authorization": f"Bearer {body['token']}"}, body["user"]["id"]
 
 
 def auth(client):
-    response = client.post("/auth/login", json={"password": "test-password"})
-    assert response.status_code == 200
-    return {"Authorization": f"Bearer {response.json()['token']}"}
+    headers, _ = auth_with_user(client)
+    return headers
 
 
-def _row(name="report.pdf", parser="markitdown"):
+def _row(name="report.pdf", parser="markitdown", owner_id=None):
     row, created = db.create_document(
         filename=name,
         sha256=uuid.uuid4().hex,
@@ -51,6 +66,7 @@ def _row(name="report.pdf", parser="markitdown"):
         size_bytes=12,
         parser=parser,
         status="ready",
+        owner_id=owner_id,
     )
     assert created
     return row
@@ -113,7 +129,8 @@ def test_download_sanitizes_filename(client):
 
 def test_reparse_swaps_vectors_and_keeps_stored_markdown(client, monkeypatch):
     test_client, _, store = client
-    row = _row()
+    headers, uid = auth_with_user(test_client)
+    row = _row(owner_id=uid)
     path = _write_markdown(row, "# Original")
     store.add_documents(
         [Document(page_content="old", metadata={"doc_id": row["id"], "source": "report.pdf"})],
@@ -124,7 +141,7 @@ def test_reparse_swaps_vectors_and_keeps_stored_markdown(client, monkeypatch):
     response = test_client.post(
         f"/documents/{row['id']}/reparse",
         json={"backend": "markitdown"},
-        headers=auth(test_client),
+        headers=headers,
     )
 
     assert response.status_code == 200
@@ -142,13 +159,14 @@ def test_reparse_swaps_vectors_and_keeps_stored_markdown(client, monkeypatch):
 
 def test_reparse_rejects_llamaparse_without_key(client, monkeypatch):
     test_client, _, _ = client
-    row = _row()
+    headers, uid = auth_with_user(test_client)
+    row = _row(owner_id=uid)
     monkeypatch.setattr(config, "LLAMA_CLOUD_API_KEY", "")
 
     response = test_client.post(
         f"/documents/{row['id']}/reparse",
         json={"backend": "llamaparse"},
-        headers=auth(test_client),
+        headers=headers,
     )
 
     assert response.status_code == 400

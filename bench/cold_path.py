@@ -21,7 +21,7 @@ env.update(
     DISABLE_WARMUP="0",
     WEB_ORIGIN=f"http://127.0.0.1:{port}",
 )
-env.setdefault("APP_PASSWORD", "cold-path-password")
+env.setdefault("INVITE_CODE", "cold-path-invite")
 env.setdefault("TOKEN_SECRET", "cold-path-secret")
 command = [
     sys.executable,
@@ -74,11 +74,22 @@ try:
             raise RuntimeError("warmup timeout")
 
         login_started = time.perf_counter()
+        bench_email = env.get("BENCH_EMAIL", "cold-path@example.com")
+        bench_password = env.get("BENCH_PASSWORD", "cold-path-password")
         login = client.post(
-            f"{base}/auth/login",
-            json={"password": env.get("APP_PASSWORD", "")},
+            f"{base}/auth/register",
+            json={
+                "email": bench_email,
+                "password": bench_password,
+                "invite_code": env.get("INVITE_CODE", ""),
+            },
         )
-        if login.status_code != 200:
+        if login.status_code == 409:
+            login = client.post(
+                f"{base}/auth/login",
+                json={"email": bench_email, "password": bench_password},
+            )
+        if login.status_code not in (200, 201):
             raise RuntimeError(f"login status {login.status_code}")
         token = login.json()["token"]
         headers = {"Authorization": f"Bearer {token}"}

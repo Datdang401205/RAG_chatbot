@@ -25,6 +25,44 @@
         }
       }
     },
+    "/auth/register": {
+      "post": {
+        "summary": "Register",
+        "operationId": "register_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/login": {
       "post": {
         "summary": "Login",
@@ -46,6 +84,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoginOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Me",
+        "operationId": "me_auth_me_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
                 }
               }
             }
@@ -703,6 +787,11 @@
           "uploaded_at": {
             "type": "string",
             "title": "Uploaded At"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
           }
         },
         "type": "object",
@@ -731,6 +820,10 @@
       },
       "LoginIn": {
         "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
           "password": {
             "type": "string",
             "title": "Password"
@@ -738,6 +831,7 @@
         },
         "type": "object",
         "required": [
+          "email",
           "password"
         ],
         "title": "LoginIn"
@@ -747,11 +841,15 @@
           "token": {
             "type": "string",
             "title": "Token"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
           }
         },
         "type": "object",
         "required": [
-          "token"
+          "token",
+          "user"
         ],
         "title": "LoginOut"
       },
@@ -794,6 +892,29 @@
           "text"
         ],
         "title": "MarkdownOut"
+      },
+      "RegisterIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "invite_code": {
+            "type": "string",
+            "title": "Invite Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "invite_code"
+        ],
+        "title": "RegisterIn"
       },
       "ReparseIn": {
         "properties": {
@@ -872,6 +993,24 @@
           "content"
         ],
         "title": "Turn"
+      },
+      "UserOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email"
+        ],
+        "title": "UserOut"
       },
       "ValidationError": {
         "properties": {

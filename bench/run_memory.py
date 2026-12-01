@@ -5,6 +5,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -43,9 +44,22 @@ def request_json(base: str, path: str, method: str = "GET", payload=None, token=
 
 
 def login(base: str) -> str:
-    return request_json(
-        base, "/auth/login", "POST", {"password": os.getenv("BENCH_PASSWORD", "bench-only")}
-    )["token"]
+    email = os.getenv("BENCH_EMAIL", "bench@example.com")
+    password = os.getenv("BENCH_PASSWORD", "bench-only-pass")
+    invite = os.getenv("BENCH_INVITE", "bench-invite")
+    try:
+        return request_json(
+            base,
+            "/auth/register",
+            "POST",
+            {"email": email, "password": password, "invite_code": invite},
+        )["token"]
+    except urllib.error.HTTPError as exc:
+        if exc.code != 409:
+            raise
+        return request_json(
+            base, "/auth/login", "POST", {"email": email, "password": password}
+        )["token"]
 
 
 def upload(base: str, token: str, payload: bytes) -> dict:
@@ -126,7 +140,7 @@ def main() -> int:
 
     name = f"ragbench-{args.label}-{int(time.time())}"
     env = {
-        "APP_PASSWORD": os.getenv("BENCH_PASSWORD", "bench-only"),
+        "INVITE_CODE": os.getenv("BENCH_INVITE", "bench-invite"),
         "TOKEN_SECRET": os.getenv("BENCH_SECRET", "bench-only-secret"),
         "WEB_ORIGIN": "http://localhost:3000",
         "DISABLE_WARMUP": "1",

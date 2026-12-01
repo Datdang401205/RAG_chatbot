@@ -1,17 +1,37 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Files, Languages, LogOut, MessageSquareText } from "lucide-react";
+import { Files, Languages, LogOut, MessageSquareText, UserRound } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { clearToken } from "@/lib/auth";
+import { api } from "@/lib/api";
+import { clearSession, getToken, getUserEmail, setUserEmail } from "@/lib/auth";
 import { setLocale, translate, useLocale } from "@/lib/i18n";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
+  const [userEmail, setEmail] = useState(() => getUserEmail());
+
+  useEffect(() => {
+    if (userEmail || !getToken()) return;
+    let cancelled = false;
+    api
+      .me()
+      .then((user) => {
+        if (cancelled) return;
+        setUserEmail(user.email);
+        setEmail(user.email);
+      })
+      .catch(() => {
+        // Ignore non-401 errors; 401 is handled globally by api.ts
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userEmail]);
 
   const links = [
     { href: "/", label: translate(locale, "chat"), icon: MessageSquareText },
@@ -21,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const toggleLocale = () => setLocale(locale === "vi" ? "en" : "vi");
 
   const signOut = () => {
-    clearToken();
+    clearSession();
     router.replace("/login");
   };
 
@@ -58,6 +78,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="mt-auto flex flex-col gap-1">
+          {userEmail && (
+            <div
+              className="mb-1 flex items-center gap-2 rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2 text-xs text-slate-300"
+              title={userEmail}
+            >
+              <UserRound size={14} className="shrink-0 text-slate-400" />
+              <span className="truncate">{userEmail}</span>
+            </div>
+          )}
           <ThemeToggle />
           <button
             type="button"
@@ -79,9 +108,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-slate-800 px-4 md:hidden">
-          <span className="text-sm font-semibold">{translate(locale, "appName")}</span>
-          <div className="flex gap-2">
+        <header className="flex h-14 items-center justify-between gap-2 border-b border-slate-800 px-4 md:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 text-sm font-semibold">{translate(locale, "appName")}</span>
+            {userEmail && (
+              <span className="truncate text-xs text-slate-400" title={userEmail}>
+                · {userEmail}
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 gap-2">
             <ThemeToggle compact />
             <button type="button" onClick={toggleLocale} className="rounded-lg border border-slate-700 px-2 py-1 text-xs" aria-label={locale.toUpperCase()}>
               {locale.toUpperCase()}

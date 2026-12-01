@@ -10,7 +10,9 @@ services:
       mountPath: /data
       sizeGB: 1
     envVars:
-      - key: APP_PASSWORD
+      - key: INVITE_CODE
+        sync: false
+      - key: DATABASE_URL
         sync: false
       - key: TOKEN_SECRET
         generateValue: true

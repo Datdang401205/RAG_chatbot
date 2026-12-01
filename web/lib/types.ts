@@ -19,8 +19,8 @@ export type DocumentOut = {
   error?: (string | null);
   parser?: (string | null);
   parser_note?: (string | null);
-  sample?: boolean;
   uploaded_at: string;
+  sample?: boolean;
 };
 
 export type HTTPValidationError = {
@@ -28,11 +28,13 @@ export type HTTPValidationError = {
 };
 
 export type LoginIn = {
+  email: string;
   password: string;
 };
 
 export type LoginOut = {
   token: string;
+  user: UserOut;
 };
 
 export type MarkdownOut = {
@@ -40,6 +42,12 @@ export type MarkdownOut = {
   truncated?: boolean;
   parser?: (string | null);
   parser_note?: (string | null);
+};
+
+export type RegisterIn = {
+  email: string;
+  password: string;
+  invite_code: string;
 };
 
 export type ReparseIn = {
@@ -58,6 +66,11 @@ export type StatsOut = {
 export type Turn = {
   role: "user" | "assistant";
   content: string;
+};
+
+export type UserOut = {
+  id: string;
+  email: string;
 };
 
 export type ValidationError = {

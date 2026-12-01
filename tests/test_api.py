@@ -3,7 +3,7 @@ import os
 from dataclasses import replace
 from types import SimpleNamespace
 
-os.environ.setdefault("APP_PASSWORD", "test-password")
+os.environ.setdefault("INVITE_CODE", "test-invite")
 os.environ.setdefault("TOKEN_SECRET", "test-secret")
 os.environ.setdefault("WEB_ORIGIN", "http://localhost:3000")
 os.environ.setdefault("DISABLE_WARMUP", "1")
@@ -12,8 +12,8 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 
-from backend import api, chat as chat_stream, documents as docs_api, state
-from src import config
+from backend import api, auth as auth_mod, chat as chat_stream, documents as docs_api, state
+from src import config, db
 
 
 class FakeCollection:
@@ -24,7 +24,7 @@ class FakeCollection:
 class FakeStore:
     _collection = FakeCollection()
 
-    def similarity_search_with_score(self, question, k=4):
+    def similarity_search_with_score(self, question, k=4, filter=None):
         doc = Document(
             page_content="Vantara annual report revenue grew.",
             metadata={"source": "vantara_annual_report_2025.pdf", "page": 2, "doc_id": "d1"},
@@ -55,6 +55,8 @@ class FakeAnswerChain:
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    db.reset_connections()
+    auth_mod.reset_auth_throttle()
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "app.db")
     monkeypatch.setattr(config, "UPLOAD_DIR", tmp_path / "uploads")
     monkeypatch.setattr(config, "STORAGE_DIR", tmp_path)
@@ -69,16 +71,26 @@ def client(tmp_path, monkeypatch):
     with TestClient(api.app) as test_client:
         yield test_client
     api.app.dependency_overrides.clear()
+    db.reset_connections()
+    auth_mod.reset_auth_throttle()
 
 
-def token(client):
-    response = client.post("/auth/login", json={"password": "test-password"})
-    assert response.status_code == 200
+def token(client, email="user@example.com", password="password123"):
+    response = client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "invite_code": "test-invite"},
+    )
+    if response.status_code == 409:
+        response = client.post(
+            "/auth/login",
+            json={"email": email, "password": password},
+        )
+    assert response.status_code in (200, 201), response.text
     return response.json()["token"]
 
 
-def auth(client):
-    return {"Authorization": f"Bearer {token(client)}"}
+def auth(client, email="user@example.com"):
+    return {"Authorization": f"Bearer {token(client, email=email)}"}
 
 
 def parse_sse(text):
@@ -146,8 +158,14 @@ def test_health_reports_free_profile(client, monkeypatch):
 
 
 def test_login_and_auth_on_all_other_routes(client):
-    assert client.post("/auth/login", json={"password": "wrong"}).status_code == 401
+    assert (
+        client.post(
+            "/auth/login", json={"email": "nobody@example.com", "password": "wrong"}
+        ).status_code
+        == 401
+    )
     cases = [
+        ("get", "/auth/me", None),
         ("get", "/documents", None),
         ("post", "/documents", {"files": {"files": ("a.txt", b"hello", "text/plain")}}),
         ("delete", "/documents/d1", None),
@@ -167,6 +185,16 @@ def test_login_and_auth_on_all_other_routes(client):
 
 
 def test_chat_sse_sequence(client):
+    db.create_document(
+        filename="vantara_annual_report_2025.pdf",
+        sha256="seed-sha-1",
+        ext=".pdf",
+        size_bytes=100,
+        parser="local",
+        status="ready",
+        doc_id="d1",
+        is_seed=True,
+    )
     with client.stream(
         "POST",
         "/chat",

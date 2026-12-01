@@ -3,12 +3,25 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class UserOut(BaseModel):
+    id: str
+    email: str
+
+
+class RegisterIn(BaseModel):
+    email: str
+    password: str
+    invite_code: str
+
+
 class LoginIn(BaseModel):
+    email: str
     password: str
 
 
 class LoginOut(BaseModel):
     token: str
+    user: UserOut
 
 
 class Turn(BaseModel):

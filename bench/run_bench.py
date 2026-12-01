@@ -1643,7 +1643,20 @@ def _contention_phase(client, store, embeddings, questions, seconds, futures, la
     stop = threading.Event()
     active = threading.Event()
     active.set()
-    token = client.post("/auth/login", json={"password": "bench-password"}).json()["token"]
+    auth_resp = client.post(
+        "/auth/register",
+        json={
+            "email": "bench@example.com",
+            "password": "bench-password",
+            "invite_code": os.environ.get("INVITE_CODE", "bench-invite"),
+        },
+    )
+    if auth_resp.status_code == 409:
+        auth_resp = client.post(
+            "/auth/login",
+            json={"email": "bench@example.com", "password": "bench-password"},
+        )
+    token = auth_resp.json()["token"]
     headers = {"Authorization": f"Bearer {token}"}
 
     def watcher():
@@ -1727,7 +1740,7 @@ def suite_contention(seconds: int, fixtures: dict) -> dict:
     from concurrent.futures import ThreadPoolExecutor
     from types import SimpleNamespace
 
-    os.environ["APP_PASSWORD"] = "bench-password"
+    os.environ["INVITE_CODE"] = "bench-invite"
     os.environ["TOKEN_SECRET"] = "bench-secret"
     os.environ["DISABLE_WARMUP"] = "1"
 

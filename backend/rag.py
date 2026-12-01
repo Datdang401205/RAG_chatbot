@@ -15,8 +15,15 @@ def build_history(messages: list[dict], turns: int = HISTORY_TURNS) -> list:
     return history
 
 
-def retrieve(store, question: str, k: int):
-    results = store.similarity_search_with_score(question, k=k)
+def retrieve(store, question: str, k: int, doc_ids: list[str] | None = None):
+    if doc_ids is not None:
+        if len(doc_ids) == 0:
+            return [], chain.format_docs([])
+        results = store.similarity_search_with_score(
+            question, k=k, filter={"doc_id": {"$in": list(doc_ids)}}
+        )
+    else:
+        results = store.similarity_search_with_score(question, k=k)
     docs = [doc for doc, _ in results]
     sources = []
     for doc, distance in results:

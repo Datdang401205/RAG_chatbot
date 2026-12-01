@@ -22,12 +22,31 @@ const vi = {
   freeStartupNotice: "Máy chủ miễn phí có thể mất khoảng một phút để khởi động",
   error: "Lỗi",
   loginTitle: "Đăng nhập",
+  registerTitle: "Tạo tài khoản",
+  email: "Email",
+  emailPlaceholder: "ban@example.com",
   password: "Mật khẩu",
+  confirmPassword: "Xác nhận mật khẩu",
+  inviteCode: "Mã mời",
   showPassword: "Hiện mật khẩu",
   hidePassword: "Ẩn mật khẩu",
   signIn: "Đăng nhập",
   signingIn: "Đang đăng nhập",
+  register: "Tạo tài khoản",
+  registering: "Đang tạo tài khoản",
+  noAccount: "Chưa có tài khoản?",
+  haveAccount: "Đã có tài khoản?",
+  signedInAs: "Tài khoản",
+  passwordTooShort: "Mật khẩu phải có ít nhất 8 ký tự.",
+  passwordTooLong: "Mật khẩu không được vượt quá 128 ký tự.",
+  passwordMismatch: "Mật khẩu xác nhận không khớp.",
   invalidPassword: "Mật khẩu không đúng.",
+  error_invalid_email: "Địa chỉ email không hợp lệ.",
+  error_weak_password: "Mật khẩu phải có từ 8 đến 128 ký tự.",
+  error_invalid_invite: "Mã mời không hợp lệ.",
+  error_email_taken: "Email này đã được đăng ký.",
+  error_incorrect_credentials: "Email hoặc mật khẩu không đúng.",
+  error_too_many_attempts: "Quá nhiều lần thử. Vui lòng chờ một phút rồi thử lại.",
   question: "Câu hỏi",
   questionPlaceholder: "Đặt câu hỏi về tài liệu đã tải lên...",
   send: "Gửi",
@@ -121,12 +140,31 @@ const en: Record<keyof typeof vi, string> = {
   freeStartupNotice: "Free servers may take about a minute to start",
   error: "Error",
   loginTitle: "Sign in",
+  registerTitle: "Create account",
+  email: "Email",
+  emailPlaceholder: "you@example.com",
   password: "Password",
+  confirmPassword: "Confirm password",
+  inviteCode: "Invite code",
   showPassword: "Show password",
   hidePassword: "Hide password",
   signIn: "Sign in",
   signingIn: "Signing in",
+  register: "Create account",
+  registering: "Creating account",
+  noAccount: "Don't have an account?",
+  haveAccount: "Already have an account?",
+  signedInAs: "Account",
+  passwordTooShort: "Password must be at least 8 characters.",
+  passwordTooLong: "Password must be at most 128 characters.",
+  passwordMismatch: "Passwords do not match.",
   invalidPassword: "Incorrect password.",
+  error_invalid_email: "Please enter a valid email address.",
+  error_weak_password: "Password must be between 8 and 128 characters.",
+  error_invalid_invite: "Invalid invite code.",
+  error_email_taken: "An account with this email already exists.",
+  error_incorrect_credentials: "Incorrect email or password.",
+  error_too_many_attempts: "Too many attempts. Please wait a minute and try again.",
   question: "Question",
   questionPlaceholder: "Ask a question about the uploaded documents...",
   send: "Send",
@@ -226,8 +264,22 @@ export function setLocale(locale: Locale): void {
   window.dispatchEvent(new Event("locale:change"));
 }
 
+const authErrorKeys: Record<string, TranslationKey> = {
+  invalid_email: "error_invalid_email",
+  weak_password: "error_weak_password",
+  invalid_invite: "error_invalid_invite",
+  email_taken: "error_email_taken",
+  incorrect_credentials: "error_incorrect_credentials",
+  too_many_attempts: "error_too_many_attempts",
+};
+
 export function translate(locale: Locale, key: TranslationKey): string {
   return locale === "en" ? en[key] : vi[key];
+}
+
+export function translateAuthError(locale: Locale, code: string): string {
+  const key = authErrorKeys[code];
+  return translate(locale, key ?? "requestFailed");
 }
 
 export function useLocale(): Locale {

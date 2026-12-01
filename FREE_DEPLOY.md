@@ -71,12 +71,12 @@ docker build -f Dockerfile.cohere -t rag-chatbot-cohere:latest .
 1. Import the repo and set root directory to `web`.
 2. Build command: `npm run build`.
 3. Environment variables: `NEXT_PUBLIC_API_URL=/api/backend` and `API_PROXY_TARGET=https://<render-service>.onrender.com`.
-4. Do not add `COHERE_API_KEY`, `APP_PASSWORD`, or `TOKEN_SECRET` to `NEXT_PUBLIC_*`.
+4. Do not add `COHERE_API_KEY`, `INVITE_CODE`, `DATABASE_URL`, or `TOKEN_SECRET` to `NEXT_PUBLIC_*`.
 
 ### Render Free
 
 1. Create a Blueprint from `render.free.yaml`; choose region Singapore and Free plan.
-2. Dashboard secrets: `WEB_ORIGIN`, `APP_PASSWORD`, `TOKEN_SECRET`, `COHERE_API_KEY`.
+2. Dashboard secrets: `INVITE_CODE`, `DATABASE_URL` (external Postgres such as Neon/Supabase for persistent user accounts), `TOKEN_SECRET`, `COHERE_API_KEY`. (`WEB_ORIGIN` is not needed; the browser calls the API through the Vercel proxy.)
 3. Do not set `LLAMAPARSE_API_KEY`; it is unused and disabled in the free profile.
 4. Verify `/health` reports `ready: true`, `profile: "free"`, `ephemeral: true`, `seed_docs: true`, `uploads_enabled: true`.
 5. Rollback: Dashboard → Deploys → Rollback → Rollback to this deploy; only the two most recent previous deploys are eligible.
@@ -93,7 +93,7 @@ docker build -f Dockerfile.cohere -t rag-chatbot-cohere:latest .
 
 ## Post-deploy smoke
 
-- Open the Vercel URL; sign in with the demo password.
+- Open the Vercel URL; register an account with the invite code and sign in.
 - Ask one seeded question and verify a citation appears.
 - Upload one small `.txt` file; confirm the temporary-upload notice.
 - Reload `/health` after a cold start; confirm seeded documents are restored.

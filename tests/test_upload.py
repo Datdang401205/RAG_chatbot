@@ -42,12 +42,11 @@ def test_delete_removes_vectors_then_keeps_shared_file(temp_storage, monkeypatch
         ["chunk-1"],
     )
     with db.connection() as conn:
-        conn.execute("DROP INDEX documents_sha256_active")
         conn.execute(
             "INSERT INTO documents (id, filename, sha256, ext, size_bytes, status, "
-            "error, n_pages, n_chunks, parser, uploaded_at, updated_at) "
+            "error, n_pages, n_chunks, parser, uploaded_at, updated_at, owner_id) "
             "VALUES (?, ?, ?, ?, ?, 'ready', NULL, 1, 1, 'local', "
-            "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+            "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'user-2')",
             ("second", "two.md", meta["sha256"], ".md", len(payload)),
         )
 

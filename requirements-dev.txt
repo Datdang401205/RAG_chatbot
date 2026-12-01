@@ -8,3 +8,4 @@ openpyxl==3.1.5
 python-pptx==1.0.2
 reportlab==4.5.1
 psutil==7.1.0
+psycopg[binary]==3.3.9

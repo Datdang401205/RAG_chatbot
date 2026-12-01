@@ -31,9 +31,9 @@ services:
         value: '180'
       - key: FREE_MONTHLY_CALL_BUDGET
         value: '1000'
-      - key: WEB_ORIGIN
+      - key: INVITE_CODE
         sync: false
-      - key: APP_PASSWORD
+      - key: DATABASE_URL
         sync: false
       - key: TOKEN_SECRET
         sync: false
