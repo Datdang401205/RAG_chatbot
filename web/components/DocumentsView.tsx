@@ -62,16 +62,20 @@ export function DocumentsView() {
     }
   }, [locale]);
 
+  const hasActive = documents.some((doc) => activeStatuses.has(doc.status));
+
   useEffect(() => {
     const initial = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(initial);
+  }, [load]);
+
+  useEffect(() => {
+    if (!hasActive) return;
     const timer = window.setInterval(() => {
-      if (documents.some((doc) => activeStatuses.has(doc.status))) void load();
-    }, 1000);
-    return () => {
-      window.clearTimeout(initial);
-      window.clearInterval(timer);
-    };
-  }, [documents, load]);
+      void load();
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [hasActive, load]);
 
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
