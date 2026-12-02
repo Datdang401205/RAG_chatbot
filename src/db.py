@@ -343,22 +343,30 @@ def other_active_with_sha(sha256: str, exclude_id: str) -> bool:
     return bool(rows)
 
 
-def reconcile(vector_ids=None, file_exists=None) -> list[dict]:
+def reconcile(
+    vector_ids=None,
+    file_exists=None,
+    stale_minutes: int | None = None,
+) -> list[dict]:
     vector_ids = vector_ids or (lambda row: [])
     file_exists = file_exists or (lambda row, path: True)
-    idle_after = datetime.now(timezone.utc) - timedelta(
-        minutes=config.RECONCILE_STALE_MINUTES
-    )
+    minutes = config.RECONCILE_STALE_MINUTES if stale_minutes is None else stale_minutes
+    idle_after = datetime.now(timezone.utc) - timedelta(minutes=minutes)
     changed = []
     for row in list_documents():
         status = row["status"]
         error = None
-        if status in ("parsing", "embedding"):
-            try:
-                stamp = datetime.fromisoformat(row["updated_at"])
-                stale = stamp.astimezone(timezone.utc) < idle_after
-            except (TypeError, ValueError):
+        if status in ("uploaded", "parsing", "embedding"):
+            if minutes <= 0:
                 stale = True
+            elif status == "uploaded":
+                stale = False
+            else:
+                try:
+                    stamp = datetime.fromisoformat(row["updated_at"])
+                    stale = stamp.astimezone(timezone.utc) < idle_after
+                except (TypeError, ValueError):
+                    stale = True
             if stale:
                 error = "interrupted"
         elif status == "ready":

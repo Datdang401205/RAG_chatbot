@@ -14,6 +14,7 @@ from src import config as _config
 
 for _key, _value in {
     "INVITE_CODE": "test-invite",
+    "DATABASE_URL": "",
     "TOKEN_SECRET": "test-secret",
     "WEB_ORIGIN": "http://localhost:3000",
     "DISABLE_WARMUP": "1",

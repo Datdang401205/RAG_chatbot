@@ -1,5 +1,6 @@
 import hashlib
 import io
+import logging
 import math
 import re
 import threading
@@ -11,6 +12,8 @@ from src import config, db
 from src.cache import cache_resource
 from src.ingest import PARSE_EXTS, ingest_document
 from src.parser import has_cache
+
+logger = logging.getLogger("rag.upload")
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _CONFIRMED: set[str] = set()
@@ -148,6 +151,7 @@ def _run(doc_id: str) -> dict:
         )
         return result
     except Exception as exc:
+        logger.exception("ingest failed for doc_id=%s", doc_id)
         db.set_status(doc_id, "failed", error=str(exc), force=True)
         return {"error": str(exc)}
 
@@ -185,7 +189,7 @@ def delete_document(doc_id: str, store) -> int:
     return len(ids)
 
 
-def reconcile(store=None) -> list[dict]:
+def reconcile(store=None, stale_minutes: int | None = None) -> list[dict]:
     if store is None:
         from src.chain import get_vectorstore
 
@@ -199,6 +203,7 @@ def reconcile(store=None) -> list[dict]:
     return db.reconcile(
         vector_ids=lambda row: [row["id"]] if row["id"] in present else [],
         file_exists=lambda row, path: path.is_file(),
+        stale_minutes=stale_minutes,
     )
 
 

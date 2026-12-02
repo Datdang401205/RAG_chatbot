@@ -122,3 +122,21 @@ def test_migration_registers_files_without_reembedding(temp_storage, monkeypatch
     assert rows[0]["n_chunks"] == 1
     assert (config.UPLOAD_DIR / f"{rows[0]['sha256']}.md").is_file()
     assert fake_store.chunks["chunk-1"]["metadata"]["doc_id"] == rows[0]["id"]
+
+
+def test_startup_reconcile_marks_fresh_inflight_jobs_interrupted(temp_storage, fake_store):
+    parsing_row, _ = db.create_document("a.docx", "sha-a", ".docx", 10, "markitdown", status="parsing")
+    uploaded_row, _ = db.create_document("b.docx", "sha-b", ".docx", 10, "markitdown", status="uploaded")
+
+    # Default reconcile does not interrupt fresh in-flight jobs
+    assert upload.reconcile(fake_store) == []
+    assert db.get_document(parsing_row["id"])["status"] == "parsing"
+    assert db.get_document(uploaded_row["id"])["status"] == "uploaded"
+
+    # Startup reconcile (stale_minutes=0) marks all orphaned in-flight jobs interrupted
+    changed = upload.reconcile(fake_store, stale_minutes=0)
+    assert {r["id"] for r in changed} == {parsing_row["id"], uploaded_row["id"]}
+    assert db.get_document(parsing_row["id"])["status"] == "failed"
+    assert db.get_document(parsing_row["id"])["error"] == "interrupted"
+    assert db.get_document(uploaded_row["id"])["status"] == "failed"
+    assert db.get_document(uploaded_row["id"])["error"] == "interrupted"

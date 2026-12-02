@@ -67,7 +67,7 @@ def runtime() -> Runtime:
 
     started = time.perf_counter()
     try:
-        upload.reconcile(store)
+        upload.reconcile(store, stale_minutes=0)
     except Exception as exc:
         logger.warning("reconcile failed: %s", exc)
     timings["reconcile"] = round((time.perf_counter() - started) * 1000, 1)
